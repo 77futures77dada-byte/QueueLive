@@ -1,14 +1,11 @@
 "use client";
 
 import L from "leaflet";
-import { useEffect, useRef } from "react";
-import { Marker, Popup } from "react-leaflet";
-import { LocationDetailContent } from "@/components/LocationDetailContent";
+import { Marker } from "react-leaflet";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import { estimateMinutes } from "@/lib/estimateMinutes";
 import type { AggregatedStatus } from "@/lib/aggregateStatus";
-import type { DepartmentWithStatus } from "@/components/DepartmentReportList";
-import type { Location, LocationNote } from "@/types/database";
+import type { Location } from "@/types/database";
 
 // The marker is now a pill showing a headline minute estimate, not an
 // abstract colored pin — the Google Maps ETA / appointment-app pattern.
@@ -88,9 +85,6 @@ function buildIcon(status: AggregatedStatus, t: EstimateText, appearDelayMs: num
 interface Props {
   location: Location;
   status: AggregatedStatus;
-  departments: DepartmentWithStatus[];
-  notes: LocationNote[];
-  isSelected?: boolean;
   /** Marker's position in the list — drives the pop-in stagger on first load. */
   index?: number;
   /** True only during the map's initial mount window (see Map.tsx) — plays
@@ -101,34 +95,18 @@ interface Props {
 
 const STAGGER_MS = 65;
 
-/** The marker + its desktop popup. Below md, the popup is hidden via CSS
- * (see globals.css) and LocationDetailSheet shows the same content as a
- * bottom sheet instead — see that component for why. */
-export function LocationMarker({ location, status, departments, notes, isSelected, index = 0, animateIn = false, onOpen }: Props) {
+/** Just the marker. Tapping it selects the location; the details render in
+ * LocationDetailSheet (a slide-up panel, every viewport) rather than a
+ * Leaflet popup — the full status + per-department reporting + note
+ * composer is far too tall for an anchored popup to hold without clipping. */
+export function LocationMarker({ location, status, index = 0, animateIn = false, onOpen }: Props) {
   const { t } = useLocale();
-  const markerRef = useRef<L.Marker>(null);
-
-  useEffect(() => {
-    if (isSelected) markerRef.current?.openPopup();
-  }, [isSelected]);
 
   return (
     <Marker
-      ref={markerRef}
       position={[location.lat, location.lng]}
       icon={buildIcon(status, t, animateIn ? index * STAGGER_MS : null)}
-      eventHandlers={{ popupopen: () => onOpen?.() }}
-    >
-      <Popup minWidth={300} maxHeight={440}>
-        <div className="p-4">
-          <LocationDetailContent
-            location={location}
-            status={status}
-            departments={departments}
-            notes={notes}
-          />
-        </div>
-      </Popup>
-    </Marker>
+      eventHandlers={{ click: () => onOpen?.() }}
+    />
   );
 }

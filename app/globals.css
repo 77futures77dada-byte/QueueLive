@@ -69,13 +69,20 @@ body {
 
 /* Quieten the basemap so the coloured status markers are the only
    saturated thing on it. Filtering the tile pane alone leaves the marker
-   and popup panes (siblings under .leaflet-map-pane) at full contrast. */
+   pane (a sibling under .leaflet-map-pane) at full contrast. */
 .leaflet-tile-pane {
   filter: saturate(0.45) brightness(1.03);
 }
 
+/* A hairline + soft shadow + small radius so the (desaturated) map reads
+   as its own panel instead of blending into the off-white page. Same
+   border tone as the in-app hairline dividers; radius matches the
+   rounded-xl cards/buttons. The map wrapper in MapView adds the inset. */
 .leaflet-container {
   background: var(--surface);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(44, 43, 39, 0.09);
   font-family:
     var(--font-humanist),
     -apple-system,
@@ -101,43 +108,9 @@ body {
   line-height: 44px !important;
 }
 
-.leaflet-popup-content-wrapper {
-  border-radius: 16px !important;
-  box-shadow: 0 8px 24px rgba(44, 43, 39, 0.16) !important;
-  border: none;
-  padding: 0;
-  background: var(--paper);
-}
-
-.leaflet-popup-content {
-  margin: 0;
-  width: auto !important;
-}
-
-.leaflet-popup-tip {
-  box-shadow: 0 4px 10px rgba(51, 50, 46, 0.1) !important;
-  background: var(--paper) !important;
-}
-
-.leaflet-popup-close-button {
-  color: var(--muted) !important;
-  font-size: 18px !important;
-  width: 44px !important;
-  height: 44px !important;
-  line-height: 44px !important;
-}
-
-/* Below md, LocationDetailSheet (a fixed bottom sheet driven by the same
-   selectedLocationId state) takes over the marker-detail UI instead of
-   Leaflet's own anchored popup — a popup pinned to a marker can't behave
-   like a full-width slide-up sheet, so rather than fight Leaflet's
-   positioning we just hide its popup on small screens and let the sheet
-   render the same content. */
-@media (max-width: 767px) {
-  .leaflet-popup {
-    display: none !important;
-  }
-}
+/* Leaflet popups are unused — marker taps open LocationDetailSheet on
+   every viewport instead (the detail view is far too tall for an anchored
+   popup to hold without clipping). */
 
 /* Soft "radar" ping around the time pill for a long-wait marker — a
    gentle, continuous cue rather than an attention-grabbing blink. Built

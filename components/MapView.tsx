@@ -240,15 +240,13 @@ export function MapView() {
           static side-by-side row. */}
       <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
         <div
-          className={`absolute inset-0 transition-opacity duration-300 md:static md:order-2 md:flex md:flex-1 md:opacity-100 ${
+          className={`absolute inset-0 p-2 transition-opacity duration-300 md:static md:order-2 md:flex md:flex-1 md:p-3 md:opacity-100 ${
             mobileTab === "map" ? "opacity-100" : "pointer-events-none opacity-0 md:pointer-events-auto"
           }`}
         >
           <Map
             locations={locations}
             statusByLocation={statusByLocation}
-            departmentsByLocation={departmentsWithStatusByLocation}
-            notesByLocation={notesByLocation}
             selectedLocationId={selectedLocationId}
             onSelectLocation={setSelectedLocationId}
           />

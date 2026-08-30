@@ -5,8 +5,7 @@ import { useEffect, useState } from "react";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import { LocationMarker } from "@/components/LocationMarker";
 import type { AggregatedStatus } from "@/lib/aggregateStatus";
-import type { DepartmentWithStatus } from "@/components/DepartmentReportList";
-import type { Location, LocationNote } from "@/types/database";
+import type { Location } from "@/types/database";
 
 const TALLINN_CENTER: [number, number] = [59.437, 24.7536];
 const DEFAULT_ZOOM = 12;
@@ -62,8 +61,6 @@ function FlyToSelection({ location }: { location: Location | undefined }) {
 interface Props {
   locations: Location[];
   statusByLocation: Record<string, AggregatedStatus>;
-  departmentsByLocation: Record<string, DepartmentWithStatus[]>;
-  notesByLocation: Record<string, LocationNote[]>;
   selectedLocationId: string | null;
   onSelectLocation: (id: string) => void;
 }
@@ -71,8 +68,6 @@ interface Props {
 export function Map({
   locations,
   statusByLocation,
-  departmentsByLocation,
-  notesByLocation,
   selectedLocationId,
   onSelectLocation,
 }: Props) {
@@ -101,7 +96,7 @@ export function Map({
           on contrast or now demand an API key). It's quietened to fit the
           calm palette with a CSS filter on the tile pane only — see
           `.leaflet-tile-pane` in globals.css — which desaturates the map
-          without touching the status markers or popups. */}
+          without touching the status markers. */}
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -112,9 +107,6 @@ export function Map({
           key={location.id}
           location={location}
           status={statusByLocation[location.id]}
-          departments={departmentsByLocation[location.id] ?? []}
-          notes={notesByLocation[location.id] ?? []}
-          isSelected={location.id === selectedLocationId}
           index={index}
           animateIn={firstLoad}
           onOpen={() => onSelectLocation(location.id)}

@@ -17,12 +17,13 @@ interface Props {
   onClose: () => void;
 }
 
-/** Mobile counterpart to LocationMarker's desktop popup — a full-width
- * panel sliding up from the bottom edge, the standard pattern for map
- * details on a touch screen (Google Maps, Waze) rather than a small popup
- * pinned to the tapped marker, which is fiddly to read and tap on a phone.
- * Hidden entirely on md+ (see globals.css, which hides the real Leaflet
- * popup below md and lets this take over instead).
+/** The location detail view for every viewport — the sole surface now
+ * (Leaflet's anchored popup can't hold this much content, a full status
+ * block plus per-department reporting plus a note composer, without
+ * clipping). Below md it's a full-width sheet sliding up from the bottom
+ * edge over a scrim (Google Maps / Waze pattern); on md+ it's a compact
+ * card docked bottom-right of the map with no scrim, so the map stays
+ * usable alongside it. Either way the body scrolls internally.
  *
  * Entrance/exit is a framer-motion spring rather than a linear CSS slide —
  * it settles the way a sheet being flicked up with a thumb would, and the
@@ -50,6 +51,17 @@ export function LocationDetailSheet({ location, status, departments, notes, onCl
     setMounted(true);
   }, []);
 
+  // Esc closes it — the only always-present dismissal on desktop, where
+  // there's no scrim to click.
+  useEffect(() => {
+    if (!location) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [location, onClose]);
+
   if (!mounted) return null;
 
   const open = Boolean(location && status);
@@ -57,25 +69,28 @@ export function LocationDetailSheet({ location, status, departments, notes, onCl
   return createPortal(
     <AnimatePresence>
       {open && location && status && (
-        <div className="fixed inset-0 z-40 md:hidden">
+        // pointer-events-none on the wrapper so the map stays usable around
+        // the panel on desktop (no scrim there); the scrim and panel
+        // re-enable pointer events for themselves.
+        <div className="pointer-events-none fixed inset-0 z-40">
           <motion.button
             type="button"
             aria-label={t.location.close}
             onClick={onClose}
-            className="absolute inset-0 bg-black/30"
+            className="pointer-events-auto absolute inset-0 bg-black/30 md:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
           />
           <motion.div
-            className="absolute inset-x-0 bottom-0 flex max-h-[80vh] flex-col rounded-t-2xl bg-paper shadow-2xl"
+            className="pointer-events-auto absolute inset-x-0 bottom-0 flex max-h-[80vh] flex-col rounded-t-2xl bg-paper shadow-2xl md:inset-x-auto md:right-4 md:bottom-4 md:max-h-[min(40rem,calc(100vh-6rem))] md:w-[22rem] md:rounded-2xl md:border md:border-black/10"
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 34, stiffness: 340, mass: 0.9 }}
           >
-            <div className="flex shrink-0 items-center justify-center pt-2">
+            <div className="flex shrink-0 items-center justify-center pt-2 md:hidden">
               <span aria-hidden className="h-1 w-10 rounded-full bg-black/10" />
             </div>
             <div className="flex shrink-0 items-center justify-end px-2">
