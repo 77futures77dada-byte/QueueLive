@@ -117,7 +117,7 @@ export function LocationMarker({ location, status, departments, notes, isSelecte
       icon={buildIcon(status, t, animateIn ? index * STAGGER_MS : null)}
       eventHandlers={{ popupopen: () => onOpen?.() }}
     >
-      <Popup minWidth={260} maxHeight={420}>
+      <Popup minWidth={300} maxHeight={440}>
         <div className="p-4">
           <LocationDetailContent
             location={location}

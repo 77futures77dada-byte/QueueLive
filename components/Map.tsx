@@ -96,9 +96,25 @@ export function Map({
     >
       <AutoInvalidateSize />
       <FlyToSelection location={selectedLocation} />
+      {/* Esri "World Light Gray" — a near-white, low-chroma basemap so the
+          coloured status markers read as the only signal on the map. Free
+          and keyless (CARTO Positron, the first choice, now stamps every
+          tile with "API KEY REQUIRED" for unauthenticated use). Two
+          layers: the grey base, then a transparent labels overlay on top.
+          Native tiles stop at z16, so `maxNativeZoom` lets Leaflet upscale
+          them for the rare closer zoom. */}
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution='Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Esri, HERE, Garmin, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+        maxNativeZoom={16}
+        maxZoom={19}
+        zIndex={1}
+      />
+      <TileLayer
+        url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+        maxNativeZoom={16}
+        maxZoom={19}
+        zIndex={2}
       />
       {locations.map((location, index) => (
         <LocationMarker

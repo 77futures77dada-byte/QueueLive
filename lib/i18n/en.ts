@@ -101,6 +101,10 @@ export const en = {
     getDirections: "Get directions",
     call: "Call",
     close: "Close",
+    sectionStatus: "Status",
+    sectionDepartments: "Departments",
+    sectionNotes: "Notes",
+    trend: "Reports over the last 6 hours",
   },
 
   confirmation: {
@@ -126,7 +130,7 @@ export const en = {
   landing: {
     headline: "Find the shortest wait",
     trustNote: "Visitors update the status themselves, in real time",
-    cta: "See the queue now",
+    cta: "Open the map",
     todayCount: (count: number) => `${count} ${pluralPeople(count)} checked in today`,
     live: "Live",
     cityLabel: "Tallinn, Estonia",

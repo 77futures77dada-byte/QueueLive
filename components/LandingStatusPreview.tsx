@@ -45,14 +45,14 @@ export function LandingStatusPreview() {
   if (sorted.length === 0) return null;
 
   return (
-    <ul className="flex w-full flex-col gap-2">
+    <ul className="w-full divide-y divide-black/10 border-y border-black/10">
       {sorted.map((location) => {
         const status = statusByLocation[location.id];
         const minutes = estimateMinutes(status?.status ?? "no-data");
         return (
           <li
             key={location.id}
-            className="flex items-center justify-between gap-3 rounded-xl bg-paper px-4 py-2.5 shadow-sm"
+            className="flex items-center justify-between gap-4 py-3.5"
           >
             <div className="flex min-w-0 items-center gap-2.5">
               <span
@@ -61,7 +61,7 @@ export function LandingStatusPreview() {
               />
               <span className="truncate text-sm font-medium text-ink">{location.name}</span>
             </div>
-            <span className="shrink-0 text-sm font-semibold text-ink">
+            <span className="shrink-0 text-xl font-semibold tabular-nums text-ink sm:text-2xl">
               {minutes === null ? t.estimate.none : t.estimate.label(minutes)}
             </span>
           </li>

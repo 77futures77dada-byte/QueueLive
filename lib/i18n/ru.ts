@@ -105,6 +105,10 @@ export const ru = {
     getDirections: "Проложить маршрут",
     call: "Позвонить",
     close: "Закрыть",
+    sectionStatus: "Статус",
+    sectionDepartments: "Направления",
+    sectionNotes: "Заметки",
+    trend: "Отметки за последние 6 часов",
   },
 
   confirmation: {
@@ -130,7 +134,7 @@ export const ru = {
   landing: {
     headline: "Найди короткую очередь",
     trustNote: "Статус обновляют сами посетители в реальном времени",
-    cta: "Посмотреть очередь сейчас",
+    cta: "Открыть карту",
     todayCount: (count: number) => `Сегодня отметилось ${count} ${pluralPeople(count)}`,
     live: "Реальное время",
     cityLabel: "Таллин, Эстония",

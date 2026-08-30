@@ -26,7 +26,7 @@ export function AppShell() {
             this it would overflow the header and push the language
             switcher off-screen on a narrow viewport. */}
         <LocaleFade className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl leading-tight font-semibold text-primary">
+          <h1 className="truncate text-2xl leading-tight font-semibold text-ink">
             {t.appTitle}
           </h1>
           <p className="mt-1 truncate text-sm text-muted">{t.appTagline}</p>

@@ -1,15 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  /* Paper sits "above" surface (elevated cards), so it stays a touch
-     lighter — both carry a pale sky-blue cast rather than neutral white. */
-  --paper: #f8fbfe;
-  --surface: #e8f3fb;
-  --ink: #33322e;
-  --muted: #7a776f;
-  --muted-bg: #e9ebee;
-  --primary: #4da2df;
-  --primary-tint: #e4f2fc;
+  /* Warm off-white ground, not the old pale sky-blue. Paper sits "above"
+     surface (elevated cards) so it stays a touch lighter; both are
+     neutral-warm rather than tinted. Blue is an accent for interactive
+     elements only — never a large fill. The status trio stays reserved
+     for state indicators. */
+  --paper: #fdfdfb;
+  --surface: #f3f1ec;
+  --ink: #2c2b27;
+  --muted: #78756d;
+  --muted-bg: #ebe9e3;
+  --primary: #2b86c4;
+  --primary-tint: #e6eef5;
   --status-low: #5f9d78;
   --status-medium: #d1a13f;
   --status-high: #c96b62;
@@ -93,9 +96,10 @@ body {
 
 .leaflet-popup-content-wrapper {
   border-radius: 16px !important;
-  box-shadow: 0 8px 24px rgba(51, 50, 46, 0.16) !important;
+  box-shadow: 0 8px 24px rgba(44, 43, 39, 0.16) !important;
   border: none;
   padding: 0;
+  background: var(--paper);
 }
 
 .leaflet-popup-content {
@@ -186,21 +190,6 @@ button:not(:disabled) {
 }
 button:not(:disabled):active {
   transform: scale(0.97);
-}
-
-/* Landing decorations: the three doctor characters drift up and down with
-   a slight tilt. One keyframe; each instance sets its own duration and
-   start delay inline so they never move in lock-step. Pure CSS, no JS. */
-@keyframes doc-float {
-  0% {
-    transform: translateY(0) rotate(-3deg);
-  }
-  50% {
-    transform: translateY(-11px) rotate(4deg);
-  }
-  100% {
-    transform: translateY(0) rotate(-3deg);
-  }
 }
 
 /* A visitor may open this under real stress (injury, acute pain). Anyone

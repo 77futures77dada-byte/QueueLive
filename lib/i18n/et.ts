@@ -101,6 +101,10 @@ export const et = {
     getDirections: "Kuva teekond",
     call: "Helista",
     close: "Sulge",
+    sectionStatus: "Seis",
+    sectionDepartments: "Osakonnad",
+    sectionNotes: "Märkused",
+    trend: "Märkimised viimase 6 tunni jooksul",
   },
 
   confirmation: {
@@ -126,7 +130,7 @@ export const et = {
   landing: {
     headline: "Leia lühem järjekord",
     trustNote: "Külastajad uuendavad staatust ise, reaalajas",
-    cta: "Vaata järjekorda kohe",
+    cta: "Ava kaart",
     todayCount: (count: number) => `Täna märkis end ${count} ${pluralPeople(count)}`,
     live: "Reaalajas",
     cityLabel: "Tallinn, Eesti",
