@@ -30,7 +30,9 @@ const TAIL_HEIGHT = 6;
 // makes the no-info state visually recede instead of competing with real
 // estimates for attention.
 const DOT_DIAMETER = 14;
-const DOT_BG = "rgba(154, 152, 144, 0.45)";
+// Muted but still clearly visible against the (desaturated) basemap — it
+// should read as "nothing to report here", not vanish.
+const DOT_BG = "rgba(108, 105, 97, 0.62)";
 
 interface EstimateText {
   estimate: { label: (minutes: number) => string; none: string };

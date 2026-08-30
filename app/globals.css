@@ -67,6 +67,13 @@ body {
     sans-serif;
 }
 
+/* Quieten the basemap so the coloured status markers are the only
+   saturated thing on it. Filtering the tile pane alone leaves the marker
+   and popup panes (siblings under .leaflet-map-pane) at full contrast. */
+.leaflet-tile-pane {
+  filter: saturate(0.45) brightness(1.03);
+}
+
 .leaflet-container {
   background: var(--surface);
   font-family:
