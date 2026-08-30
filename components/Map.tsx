@@ -1,7 +1,7 @@
 "use client";
 
 import "leaflet/dist/leaflet.css";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import { LocationMarker } from "@/components/LocationMarker";
 import type { AggregatedStatus } from "@/lib/aggregateStatus";
@@ -78,6 +78,15 @@ export function Map({
 }: Props) {
   const selectedLocation = locations.find((l) => l.id === selectedLocationId);
 
+  // Markers pop in with a stagger on the map's first mount only. After this
+  // window flips, every later render (status change, staleness tick) draws
+  // them plainly — no re-animation.
+  const [firstLoad, setFirstLoad] = useState(true);
+  useEffect(() => {
+    const id = setTimeout(() => setFirstLoad(false), 1500);
+    return () => clearTimeout(id);
+  }, []);
+
   return (
     <MapContainer
       center={TALLINN_CENTER}
@@ -91,7 +100,7 @@ export function Map({
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      {locations.map((location) => (
+      {locations.map((location, index) => (
         <LocationMarker
           key={location.id}
           location={location}
@@ -99,6 +108,8 @@ export function Map({
           departments={departmentsByLocation[location.id] ?? []}
           notes={notesByLocation[location.id] ?? []}
           isSelected={location.id === selectedLocationId}
+          index={index}
+          animateIn={firstLoad}
           onOpen={() => onSelectLocation(location.id)}
         />
       ))}

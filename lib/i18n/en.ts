@@ -132,6 +132,19 @@ export const en = {
     cityLabel: "Tallinn, Estonia",
   },
 
+  // Small rotating one-liners shown under the map legend / on the landing.
+  // Friendly, never alarming — a light touch, not health lectures.
+  reminders: [
+    "Washing your hands really does help",
+    "Give a wide berth to anyone coughing",
+    "Sip some water while you wait",
+    "Thanks for helping others check in",
+    "A short stretch beats sitting the whole time",
+    "Feeling worse? Let the reception desk know",
+    "Keep your phone handy — the status moves fast",
+    "Take a slow breath. You're in the right place",
+  ],
+
   chat: {
     launcherLabel: "Ask for help",
     title: "Health assistant",

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useNoteSubmit } from "@/lib/useReportSubmit";
+import { SuccessCheck } from "@/components/SuccessCheck";
 import { validateNoteText } from "@/lib/noteModeration";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import type { Location } from "@/types/database";
@@ -36,7 +37,8 @@ export function NoteComposer({ location, onSubmitted }: Props) {
 
   if (state.phase === "success") {
     return (
-      <p className="rounded-xl bg-primary-tint px-3 py-2 text-sm font-medium text-primary">
+      <p className="flex items-center gap-2 rounded-xl bg-primary-tint px-3 py-2 text-sm font-medium text-primary">
+        <SuccessCheck className="h-4 w-4 shrink-0" />
         {t.report.success}
       </p>
     );

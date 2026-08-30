@@ -82,6 +82,7 @@ export interface Database {
           load_level: "low" | "medium" | "high";
           people_count: number | null;
           device_id: string;
+          source: "public" | "staff";
           created_at: string;
         };
         Insert: {
@@ -91,6 +92,7 @@ export interface Database {
           load_level: "low" | "medium" | "high";
           people_count?: number | null;
           device_id: string;
+          source?: "public" | "staff";
           created_at?: string;
         };
         Update: {
@@ -100,6 +102,7 @@ export interface Database {
           load_level?: "low" | "medium" | "high";
           people_count?: number | null;
           device_id?: string;
+          source?: "public" | "staff";
           created_at?: string;
         };
         Relationships: [
@@ -187,9 +190,24 @@ export interface Database {
       };
     };
     Views: Record<never, never>;
-    Functions: Record<never, never>;
+    Functions: {
+      staff_location: {
+        Args: { p_slug: string; p_token: string };
+        Returns: {
+          id: string;
+          name: string;
+          type: "hospital" | "clinic" | "mfc" | "post";
+          lat: number;
+          lng: number;
+          address: string | null;
+          phone: string | null;
+        }[];
+      };
+    };
   };
 }
+
+export type StaffLocation = Database["public"]["Functions"]["staff_location"]["Returns"][number];
 
 export type Location = Database["public"]["Tables"]["locations"]["Row"];
 export type LocationType = Location["type"];

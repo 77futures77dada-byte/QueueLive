@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 
@@ -96,7 +97,12 @@ export function ChatWidget() {
     // shrink the *visual* viewport (and therefore dvh) when the keyboard
     // opens, so a height built from it shrinks along with it rather than
     // getting covered.
-    <div className="sheet-slide-up fixed inset-0 z-30 flex h-[100dvh] flex-col overflow-hidden bg-paper shadow-2xl sm:inset-auto sm:right-5 sm:bottom-5 sm:h-[70vh] sm:max-h-[560px] sm:w-96 sm:rounded-2xl">
+    <motion.div
+      initial={{ opacity: 0, y: 24, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: "spring", damping: 30, stiffness: 360, mass: 0.9 }}
+      className="fixed inset-0 z-30 flex h-[100dvh] flex-col overflow-hidden bg-paper shadow-2xl sm:inset-auto sm:right-5 sm:bottom-5 sm:h-[70vh] sm:max-h-[560px] sm:w-96 sm:rounded-2xl"
+    >
       <div className="flex shrink-0 items-center justify-between border-b border-black/5 px-4 py-3">
         <p className="text-sm font-semibold text-ink">{t.chat.title}</p>
         <button
@@ -159,6 +165,6 @@ export function ChatWidget() {
           {t.chat.send}
         </button>
       </div>
-    </div>
+    </motion.div>
   );
 }

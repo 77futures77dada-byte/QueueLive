@@ -36,12 +36,21 @@ interface EstimateText {
   estimate: { label: (minutes: number) => string; none: string };
 }
 
-function buildIcon(status: AggregatedStatus, t: EstimateText) {
+function buildIcon(status: AggregatedStatus, t: EstimateText, appearDelayMs: number | null) {
   const minutes = estimateMinutes(status.status);
+
+  // Only set on a marker's very first render (see LocationMarker below) —
+  // a quiet scale+fade pop-in, staggered per marker. `both` keeps the
+  // pre-animation state (scale .8 / opacity 0) applied during the delay so
+  // later markers don't flash at full size before their turn.
+  const popIn =
+    appearDelayMs === null
+      ? ""
+      : `animation: marker-pop-in 0.3s ease-out ${appearDelayMs}ms both;`;
 
   if (minutes === null) {
     const html = `
-      <div style="width:${DOT_DIAMETER}px; height:${DOT_DIAMETER}px; border-radius:50%; background:${DOT_BG}; border:1.5px solid white; box-shadow:0 1px 2px rgba(51,50,46,0.25);"></div>
+      <div style="width:${DOT_DIAMETER}px; height:${DOT_DIAMETER}px; border-radius:50%; background:${DOT_BG}; border:1.5px solid white; box-shadow:0 1px 2px rgba(51,50,46,0.25); ${popIn}"></div>
     `;
     return L.divIcon({
       html,
@@ -57,7 +66,7 @@ function buildIcon(status: AggregatedStatus, t: EstimateText) {
   const pillClass = status.status === "high" ? "marker-pill-high" : "";
 
   const html = `
-    <div style="display:flex; flex-direction:column; align-items:center; width:${PILL_WIDTH}px;">
+    <div style="display:flex; flex-direction:column; align-items:center; width:${PILL_WIDTH}px; ${popIn}">
       <div class="${pillClass}" style="display:flex; align-items:center; justify-content:center; width:100%; height:${PILL_HEIGHT}px; border-radius:999px; background:${bg}; color:white; font-size:11px; font-weight:700; border:2px solid white; box-shadow:0 2px 4px rgba(51,50,46,0.35); white-space:nowrap;">
         ${label}
       </div>
@@ -80,13 +89,20 @@ interface Props {
   departments: DepartmentWithStatus[];
   notes: LocationNote[];
   isSelected?: boolean;
+  /** Marker's position in the list — drives the pop-in stagger on first load. */
+  index?: number;
+  /** True only during the map's initial mount window (see Map.tsx) — plays
+   * the first-load pop-in; false on every later render. */
+  animateIn?: boolean;
   onOpen?: () => void;
 }
+
+const STAGGER_MS = 65;
 
 /** The marker + its desktop popup. Below md, the popup is hidden via CSS
  * (see globals.css) and LocationDetailSheet shows the same content as a
  * bottom sheet instead — see that component for why. */
-export function LocationMarker({ location, status, departments, notes, isSelected, onOpen }: Props) {
+export function LocationMarker({ location, status, departments, notes, isSelected, index = 0, animateIn = false, onOpen }: Props) {
   const { t } = useLocale();
   const markerRef = useRef<L.Marker>(null);
 
@@ -98,7 +114,7 @@ export function LocationMarker({ location, status, departments, notes, isSelecte
     <Marker
       ref={markerRef}
       position={[location.lat, location.lng]}
-      icon={buildIcon(status, t)}
+      icon={buildIcon(status, t, animateIn ? index * STAGGER_MS : null)}
       eventHandlers={{ popupopen: () => onOpen?.() }}
     >
       <Popup minWidth={260} maxHeight={420}>

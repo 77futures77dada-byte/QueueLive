@@ -234,9 +234,15 @@ export function MapView() {
         </button>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+      {/* Below md the two panels are stacked and cross-fade between tabs
+          (opacity, not `hidden`, so neither ever remounts and the Leaflet
+          map keeps its size across a tab switch). md+ restores the
+          static side-by-side row. */}
+      <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
         <div
-          className={`min-h-0 flex-1 md:order-2 md:flex ${mobileTab === "map" ? "flex" : "hidden"}`}
+          className={`absolute inset-0 transition-opacity duration-300 md:static md:order-2 md:flex md:flex-1 md:opacity-100 ${
+            mobileTab === "map" ? "opacity-100" : "pointer-events-none opacity-0 md:pointer-events-auto"
+          }`}
         >
           <Map
             locations={locations}
@@ -248,8 +254,8 @@ export function MapView() {
           />
         </div>
         <div
-          className={`min-h-0 flex-1 md:order-1 md:flex md:h-full md:w-[35%] md:shrink-0 ${
-            mobileTab === "list" ? "flex" : "hidden"
+          className={`absolute inset-0 transition-opacity duration-300 md:static md:order-1 md:flex md:h-full md:w-[35%] md:shrink-0 md:opacity-100 ${
+            mobileTab === "list" ? "opacity-100" : "pointer-events-none opacity-0 md:pointer-events-auto"
           }`}
         >
           <Sidebar

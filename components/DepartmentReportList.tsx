@@ -1,7 +1,10 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { useReportSubmit } from "@/lib/useReportSubmit";
 import { ReportConfirmationButtons } from "@/components/ReportConfirmationButtons";
+import { SuccessCheck } from "@/components/SuccessCheck";
+import { DoctorCharacter, departmentCharacter } from "@/components/DoctorCharacter";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import type { AggregatedStatus } from "@/lib/aggregateStatus";
 import type { Department, Location, LoadLevel } from "@/types/database";
@@ -48,6 +51,19 @@ function DepartmentRow({ location, department }: RowProps) {
   return (
     <div className="flex flex-col gap-1.5 py-2">
       <div className="flex items-center gap-2">
+        {/* Fixed 32px slot reserved up front so the character popping in on
+            open can't nudge the name (no layout shift). The animation
+            replays every time this row mounts — i.e. each time the popup /
+            sheet / sidebar row is opened. */}
+        <motion.span
+          aria-hidden
+          className="flex h-8 w-8 shrink-0 items-center justify-center"
+          initial={{ scale: 0, rotate: -12 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: "spring", stiffness: 300, damping: 11, mass: 0.6 }}
+        >
+          <DoctorCharacter kind={departmentCharacter(department.slug)} className="h-7 w-7" />
+        </motion.span>
         <span
           aria-hidden
           className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATUS_DOT_CLASS[department.status.status]}`}
@@ -64,7 +80,10 @@ function DepartmentRow({ location, department }: RowProps) {
       )}
 
       {state.phase === "success" ? (
-        <p className="text-xs font-medium text-primary">{t.report.success}</p>
+        <p className="flex items-center gap-1.5 pl-4.5 text-xs font-medium text-primary">
+          <SuccessCheck className="h-4 w-4 shrink-0" />
+          {t.report.success}
+        </p>
       ) : (
         <div className="flex flex-wrap gap-1.5 pl-4.5">
           {LEVELS.map(({ level, label, className }) => (

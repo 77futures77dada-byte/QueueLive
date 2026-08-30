@@ -132,6 +132,19 @@ export const et = {
     cityLabel: "Tallinn, Eesti",
   },
 
+  // Väiksed vahelduvad laused kaardi legendi all / avalehel. Sõbralikud,
+  // mitte hirmutavad — kerge nüanss, mitte terviseloeng.
+  reminders: [
+    "Käte pesemine tõesti aitab",
+    "Hoia veidi distantsi, kui keegi köhib",
+    "Joo ootamise ajal vett",
+    "Aitäh, et aitad teistel end märkida",
+    "Väike venitus on parem kui pidev istumine",
+    "Enesetunne halveneb? Anna registratuuris teada",
+    "Hoia telefon käepärast — seis muutub kiiresti",
+    "Rahulik hingetõmme. Sa oled õiges kohas",
+  ],
+
   chat: {
     launcherLabel: "Küsi abi",
     title: "Terviseabiline",

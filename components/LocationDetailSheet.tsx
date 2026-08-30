@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import { LocationDetailContent } from "@/components/LocationDetailContent";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import type { AggregatedStatus } from "@/lib/aggregateStatus";
@@ -22,6 +23,11 @@ interface Props {
  * pinned to the tapped marker, which is fiddly to read and tap on a phone.
  * Hidden entirely on md+ (see globals.css, which hides the real Leaflet
  * popup below md and lets this take over instead).
+ *
+ * Entrance/exit is a framer-motion spring rather than a linear CSS slide —
+ * it settles the way a sheet being flicked up with a thumb would, and the
+ * exit animation is why AnimatePresence keeps rendering the panel for a
+ * beat after `location` clears.
  *
  * Rendered via a portal into document.body rather than in place: this
  * component lives inside MapView, which lives inside <main
@@ -44,40 +50,56 @@ export function LocationDetailSheet({ location, status, departments, notes, onCl
     setMounted(true);
   }, []);
 
-  if (!location || !status || !mounted) return null;
+  if (!mounted) return null;
+
+  const open = Boolean(location && status);
 
   return createPortal(
-    <div className="fixed inset-0 z-40 md:hidden">
-      <button
-        type="button"
-        aria-label={t.location.close}
-        onClick={onClose}
-        className="absolute inset-0 bg-black/30"
-      />
-      <div className="sheet-slide-up absolute inset-x-0 bottom-0 flex max-h-[80vh] flex-col rounded-t-2xl bg-paper shadow-2xl">
-        <div className="flex shrink-0 items-center justify-center pt-2">
-          <span aria-hidden className="h-1 w-10 rounded-full bg-black/10" />
-        </div>
-        <div className="flex shrink-0 items-center justify-end px-2">
-          <button
+    <AnimatePresence>
+      {open && location && status && (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <motion.button
             type="button"
-            onClick={onClose}
             aria-label={t.location.close}
-            className="flex min-h-11 min-w-11 items-center justify-center text-muted hover:text-ink"
-          >
-            ✕
-          </button>
-        </div>
-        <div className="overflow-y-auto px-4 pb-6">
-          <LocationDetailContent
-            location={location}
-            status={status}
-            departments={departments}
-            notes={notes}
+            onClick={onClose}
+            className="absolute inset-0 bg-black/30"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
           />
+          <motion.div
+            className="absolute inset-x-0 bottom-0 flex max-h-[80vh] flex-col rounded-t-2xl bg-paper shadow-2xl"
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ type: "spring", damping: 34, stiffness: 340, mass: 0.9 }}
+          >
+            <div className="flex shrink-0 items-center justify-center pt-2">
+              <span aria-hidden className="h-1 w-10 rounded-full bg-black/10" />
+            </div>
+            <div className="flex shrink-0 items-center justify-end px-2">
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={t.location.close}
+                className="flex min-h-11 min-w-11 items-center justify-center text-muted hover:text-ink"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="overflow-y-auto px-4 pb-6">
+              <LocationDetailContent
+                location={location}
+                status={status}
+                departments={departments}
+                notes={notes}
+              />
+            </div>
+          </motion.div>
         </div>
-      </div>
-    </div>,
+      )}
+    </AnimatePresence>,
     document.body
   );
 }

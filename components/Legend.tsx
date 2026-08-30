@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale } from "@/lib/i18n/LocaleContext";
+import { LocaleFade } from "@/components/LocaleFade";
 
 export function Legend() {
   const { t } = useLocale();
@@ -12,13 +13,13 @@ export function Legend() {
   ];
 
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 bg-paper px-5 py-2.5 text-sm text-ink">
+    <LocaleFade className="flex flex-wrap items-center gap-x-5 gap-y-2 bg-paper px-5 py-2.5 text-sm text-ink">
       {ITEMS.map((item) => (
         <div key={item.label} className="flex items-center gap-2">
           <span className={`h-3 w-3 shrink-0 rounded-full ${item.swatchClassName}`} />
           <span>{item.label}</span>
         </div>
       ))}
-    </div>
+    </LocaleFade>
   );
 }

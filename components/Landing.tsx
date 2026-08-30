@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { LocaleFade } from "@/components/LocaleFade";
+import { HealthReminders } from "@/components/HealthReminders";
+import { DoctorCharacter } from "@/components/DoctorCharacter";
 import { LandingStatusPreview } from "@/components/LandingStatusPreview";
 
 interface Props {
@@ -53,7 +56,7 @@ export function Landing({ onEnter }: Props) {
             the browser lays it out the same way it lays out any other
             row item. */}
         <div className="flex shrink-0 items-center gap-3">
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-9 w-9 text-red-600">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="hidden h-9 w-9 text-red-600 sm:block">
             <rect x="9" y="2" width="6" height="20" fill="currentColor" />
             <rect x="2" y="9" width="20" height="6" fill="currentColor" />
           </svg>
@@ -78,6 +81,35 @@ export function Landing({ onEnter }: Props) {
             backgroundSize: "1.5rem 1.5rem",
           }}
         />
+
+        {/* Three floating doctor characters, one per corner of this
+            overflow-hidden box. Hidden below `sm` (same as the cross and
+            the city label) — at phone widths the centred content column
+            leaves no safe margin. They sit behind the z-10 content column,
+            so they decorate the empty side space without ever touching the
+            headline / cards / CTA. Float animation is pure CSS (doc-float
+            in globals.css); each gets its own duration + delay so they
+            drift out of sync. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 hidden sm:block"
+        >
+          <DoctorCharacter
+            kind="magnifier"
+            className="absolute top-6 left-4 h-14 w-14 sm:left-8 lg:top-10 lg:left-16 lg:h-16 lg:w-16"
+            style={{ animation: "doc-float 5s ease-in-out infinite", animationDelay: "0s" }}
+          />
+          <DoctorCharacter
+            kind="stethoscope"
+            className="absolute top-6 right-4 h-14 w-14 sm:right-8 lg:top-12 lg:right-16 lg:h-16 lg:w-16"
+            style={{ animation: "doc-float 6s ease-in-out infinite", animationDelay: "1.2s" }}
+          />
+          <DoctorCharacter
+            kind="syringe"
+            className="absolute bottom-8 left-6 h-14 w-14 sm:bottom-10 sm:left-12 lg:h-16 lg:w-16"
+            style={{ animation: "doc-float 4.6s ease-in-out infinite", animationDelay: "2.4s" }}
+          />
+        </div>
 
         {/* Quiet context label, bottom-right — hidden below `sm` since
             there's no safe room to spare at phone widths. */}
@@ -114,7 +146,7 @@ export function Landing({ onEnter }: Props) {
             {t.landing.live}
           </div>
 
-          <div>
+          <LocaleFade>
             {/* The direct question, not the product name, is the headline
                 now — appTitle already lives in the header. Dark ink, not
                 the accent blue: blue is reserved for actionable/status
@@ -131,7 +163,8 @@ export function Landing({ onEnter }: Props) {
                 {t.landing.todayCount(todayCount)}
               </p>
             )}
-          </div>
+            <HealthReminders className="mt-3 flex justify-center" />
+          </LocaleFade>
 
           {/* The value itself, visible before any click — a live snapshot
               of every location's status, same data the map shows. */}
