@@ -1,8 +1,18 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import qrcode from "qrcode-generator";
 import { supabase } from "@/lib/supabase";
 import type { LoadLevel, StaffLocation } from "@/types/database";
+
+/** QR of a string, as an inline <svg> string. Error-correction "M" tolerates
+ * a printed sticker getting scuffed; version 0 auto-sizes to the URL. */
+function qrSvg(text: string): string {
+  const qr = qrcode(0, "M");
+  qr.addData(text);
+  qr.make();
+  return qr.createSvgTag(6, 2);
+}
 
 /**
  * Reception-desk kiosk for one hospital. Reached only via
@@ -61,6 +71,14 @@ export default function StaffKioskPage({
   const [location, setLocation] = useState<StaffLocation | null>(null);
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
   const [deptSlug, setDeptSlug] = useState<string | null>(null);
+  const [showLabel, setShowLabel] = useState(false);
+  // This page's own URL — the thing the desk QR should point back to. Read
+  // after mount so it's the real address, not an SSR guess.
+  const [selfUrl, setSelfUrl] = useState("");
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelfUrl(window.location.href);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -140,6 +158,52 @@ export default function StaffKioskPage({
 
   const currentDept = DEPARTMENTS.find((d) => d.slug === deptSlug);
 
+  // Printable desk label: the QR is just this page's own URL, so scanning
+  // it reopens the kiosk. Nothing new to wire up — reception opens the
+  // link once on any screen, prints this, and sticks it to the counter.
+  if (showLabel) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-slate-100 p-6 print:min-h-0 print:bg-white print:p-0">
+        <div className="w-full max-w-sm rounded-3xl border-2 border-slate-900 bg-white p-8 text-center">
+          <p className="text-xs font-semibold tracking-[0.15em] text-slate-500 uppercase">
+            Queue Live
+          </p>
+          <h2 className="mt-1 text-2xl leading-tight font-bold text-slate-900">
+            {location?.name}
+          </h2>
+          <div
+            className="mx-auto mt-6 w-56 [&>svg]:h-auto [&>svg]:w-full"
+            aria-hidden
+            dangerouslySetInnerHTML={{ __html: selfUrl ? qrSvg(selfUrl) : "" }}
+          />
+          <p className="mt-6 text-lg font-semibold text-slate-900">
+            Skanni ja märgi koormus
+          </p>
+          <p className="mt-1 text-sm text-slate-500">
+            Отметьте загрузку · 5 секунд · только персонал
+          </p>
+          <p className="mt-4 text-[0.7rem] break-all text-slate-400">{selfUrl}</p>
+        </div>
+        <div className="flex gap-3 print:hidden">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white"
+          >
+            Prindi · Печать
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowLabel(false)}
+            className="rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-600"
+          >
+            Tagasi
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="flex min-h-screen flex-col bg-slate-100">
       <header className="border-b border-slate-200 bg-white px-6 py-4">
@@ -191,6 +255,13 @@ export default function StaffKioskPage({
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={() => setShowLabel(true)}
+              className="mt-4 self-center text-sm font-medium text-slate-400 underline underline-offset-2"
+            >
+              Silt lauale · табличка на стойку
+            </button>
           </>
         ) : (
           <>
