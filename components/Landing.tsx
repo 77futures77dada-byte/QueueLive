@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { LocaleFade } from "@/components/LocaleFade";
 import { HealthReminders } from "@/components/HealthReminders";
 import { HospitalScene } from "@/components/HospitalScene";
@@ -50,15 +51,16 @@ export function Landing({ onEnter }: Props) {
             sitting in normal flex flow next to the language switcher rather
             than absolutely positioned. A plain flex sibling with a fixed
             gap can't overlap the switcher or drift at any viewport. */}
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"
-            className="h-8 w-8 text-red-600 sm:h-9 sm:w-9"
+            className="h-7 w-7 text-red-600 sm:h-9 sm:w-9"
           >
             <rect x="9" y="2" width="6" height="20" fill="currentColor" />
             <rect x="2" y="9" width="20" height="6" fill="currentColor" />
           </svg>
+          <ThemeToggle />
           <LanguageSwitcher />
         </div>
       </header>

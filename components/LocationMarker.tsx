@@ -2,83 +2,90 @@
 
 import L from "leaflet";
 import { Marker } from "react-leaflet";
-import { useLocale } from "@/lib/i18n/LocaleContext";
 import { estimateMinutes } from "@/lib/estimateMinutes";
 import type { AggregatedStatus } from "@/lib/aggregateStatus";
 import type { Location } from "@/types/database";
 
-// The marker is now a pill showing a headline minute estimate, not an
-// abstract colored pin — the Google Maps ETA / appointment-app pattern.
-// Color still carries the status at a glance, but the number is the point:
-// no click needed to see roughly how long the wait is.
-const STATUS_BG: Record<"low" | "medium" | "high", string> = {
-  low: "var(--status-low)",
-  medium: "var(--status-medium)",
-  high: "var(--status-high)",
+// A classic red teardrop pin. Two things ride on the head: the minute
+// estimate as a number inside it, and a ring around it that carries the
+// status twice over — its colour is the load level (green / amber / red /
+// grey), and how much of the circle it fills is the wait length (a third
+// of the ring ≈ a short wait, a full ring ≈ an hour+). Redundant on
+// purpose: colour for a glance, arc length for a compare-at-a-distance.
+const PIN_FILL = "#dd3b3b";
+
+// var() has to go through `style` (not a presentation attribute) to
+// resolve against :root — so the theme-aware colours live there.
+const RING_STYLE: Record<"low" | "medium" | "high", string> = {
+  low: "stroke:var(--status-low)",
+  medium: "stroke:var(--status-medium)",
+  high: "stroke:var(--status-high)",
 };
-const PILL_WIDTH = 68;
-const PILL_HEIGHT = 26;
-const TAIL_HEIGHT = 6;
 
-// No estimate to show at all (no-data or expired/stale) doesn't get a pill —
-// a full-weight pill with a dash inside reads as "this place has a status,
-// and that status is unknown", which is a heavier claim than "we simply
-// have nothing to show here". A small light dot, half the pill's height,
-// makes the no-info state visually recede instead of competing with real
-// estimates for attention.
-const DOT_DIAMETER = 14;
-// Muted but still clearly visible against the (desaturated) basemap — it
-// should read as "nothing to report here", not vanish.
-const DOT_BG = "rgba(108, 105, 97, 0.62)";
+const RING_R = 17.5;
+const RING_C = 2 * Math.PI * RING_R;
+// A full circle drawn as two arcs, starting at 12 o'clock and going
+// clockwise — so a stroke-dasharray fills like a clock/progress ring.
+const RING_PATH = `M20 ${20 - RING_R} A${RING_R} ${RING_R} 0 0 1 20 ${20 + RING_R} A${RING_R} ${RING_R} 0 0 1 20 ${20 - RING_R}`;
 
-interface EstimateText {
-  estimate: { label: (minutes: number) => string; none: string };
+// Classic pin outline: round head (r15, centred at 20,20) tapering to a
+// point at the bottom.
+const PIN_PATH =
+  "M20 49 C12 36 5 29 5 20 A15 15 0 1 1 35 20 C35 29 28 36 20 49 Z";
+
+function pinHtml(inner: string, popIn: string, pulse: boolean) {
+  return `
+    <div style="position:relative;width:40px;height:52px;${popIn}">
+      ${
+        pulse
+          ? '<div class="marker-pin-high" style="position:absolute;top:3px;left:3px;width:34px;height:34px;"></div>'
+          : ""
+      }
+      <svg width="40" height="52" viewBox="0 0 40 52" xmlns="http://www.w3.org/2000/svg" style="position:relative;display:block">
+        ${inner}
+      </svg>
+    </div>
+  `;
 }
 
-function buildIcon(status: AggregatedStatus, t: EstimateText, appearDelayMs: number | null) {
+function buildIcon(status: AggregatedStatus, appearDelayMs: number | null) {
   const minutes = estimateMinutes(status.status);
 
-  // Only set on a marker's very first render (see LocationMarker below) —
-  // a quiet scale+fade pop-in, staggered per marker. `both` keeps the
-  // pre-animation state (scale .8 / opacity 0) applied during the delay so
-  // later markers don't flash at full size before their turn.
+  // Only set on a marker's very first render — a quiet scale+fade pop-in,
+  // staggered per marker. `both` holds the pre-animation state during the
+  // delay so later markers don't flash at full size before their turn.
   const popIn =
     appearDelayMs === null
       ? ""
       : `animation: marker-pop-in 0.3s ease-out ${appearDelayMs}ms both;`;
 
+  let inner: string;
+
   if (minutes === null) {
-    const html = `
-      <div style="width:${DOT_DIAMETER}px; height:${DOT_DIAMETER}px; border-radius:50%; background:${DOT_BG}; border:1.5px solid white; box-shadow:0 1px 2px rgba(51,50,46,0.25); ${popIn}"></div>
+    // No estimate: the pin stays but goes grey and quiet — an empty ring,
+    // a dash where the number would be.
+    inner = `
+      <path d="${PIN_PATH}" style="fill:var(--muted)" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+      <path d="${RING_PATH}" fill="none" style="stroke:var(--muted)" stroke-opacity="0.4" stroke-width="3"/>
+      <rect x="15.5" y="18.9" width="9" height="2.2" rx="1.1" fill="#fff" fill-opacity="0.85"/>
     `;
-    return L.divIcon({
-      html,
-      className: "",
-      iconSize: [DOT_DIAMETER, DOT_DIAMETER],
-      iconAnchor: [DOT_DIAMETER / 2, DOT_DIAMETER / 2],
-      popupAnchor: [0, -DOT_DIAMETER / 2],
-    });
+  } else {
+    const level = status.status as "low" | "medium" | "high";
+    const frac = Math.min(1, Math.max(0.14, minutes / 60));
+    const dash = `${(frac * RING_C).toFixed(1)} ${RING_C.toFixed(1)}`;
+    inner = `
+      <path d="${PIN_PATH}" fill="${PIN_FILL}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+      <path d="${RING_PATH}" fill="none" style="${RING_STYLE[level]}" stroke-opacity="0.26" stroke-width="3"/>
+      <path d="${RING_PATH}" fill="none" style="${RING_STYLE[level]}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${dash}"/>
+      <text x="20" y="20.5" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" fill="#fff">${minutes}</text>
+    `;
   }
 
-  const bg = STATUS_BG[status.status as "low" | "medium" | "high"];
-  const label = t.estimate.label(minutes);
-  const pillClass = status.status === "high" ? "marker-pill-high" : "";
-
-  const html = `
-    <div style="display:flex; flex-direction:column; align-items:center; width:${PILL_WIDTH}px; ${popIn}">
-      <div class="${pillClass}" style="display:flex; align-items:center; justify-content:center; width:100%; height:${PILL_HEIGHT}px; border-radius:999px; background:${bg}; color:white; font-size:11px; font-weight:700; border:2px solid white; box-shadow:0 2px 4px rgba(51,50,46,0.35); white-space:nowrap;">
-        ${label}
-      </div>
-      <div style="width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:${TAIL_HEIGHT}px solid ${bg}; margin-top:-1px;"></div>
-    </div>
-  `;
-
   return L.divIcon({
-    html,
+    html: pinHtml(inner, popIn, status.status === "high"),
     className: "",
-    iconSize: [PILL_WIDTH, PILL_HEIGHT + TAIL_HEIGHT],
-    iconAnchor: [PILL_WIDTH / 2, PILL_HEIGHT + TAIL_HEIGHT],
-    popupAnchor: [0, -(PILL_HEIGHT + TAIL_HEIGHT)],
+    iconSize: [40, 52],
+    iconAnchor: [20, 49],
   });
 }
 
@@ -96,16 +103,12 @@ interface Props {
 const STAGGER_MS = 65;
 
 /** Just the marker. Tapping it selects the location; the details render in
- * LocationDetailSheet (a slide-up panel, every viewport) rather than a
- * Leaflet popup — the full status + per-department reporting + note
- * composer is far too tall for an anchored popup to hold without clipping. */
+ * LocationDetailSheet (a slide-up panel / docked card, every viewport). */
 export function LocationMarker({ location, status, index = 0, animateIn = false, onOpen }: Props) {
-  const { t } = useLocale();
-
   return (
     <Marker
       position={[location.lat, location.lng]}
-      icon={buildIcon(status, t, animateIn ? index * STAGGER_MS : null)}
+      icon={buildIcon(status, animateIn ? index * STAGGER_MS : null)}
       eventHandlers={{ click: () => onOpen?.() }}
     />
   );

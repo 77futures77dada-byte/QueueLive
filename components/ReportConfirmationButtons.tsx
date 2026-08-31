@@ -25,7 +25,7 @@ export function ReportConfirmationButtons({ reportId }: Props) {
         type="button"
         disabled={busy}
         onClick={() => vote(true)}
-        className="min-h-11 rounded-full bg-surface px-3 text-xs text-muted transition-colors duration-200 hover:bg-black/5 disabled:opacity-50"
+        className="min-h-11 rounded-full bg-surface px-3 text-xs text-muted transition-colors duration-200 hover:bg-line disabled:opacity-50"
       >
         👍 {t.confirmation.stillAccurate}
       </button>
@@ -33,7 +33,7 @@ export function ReportConfirmationButtons({ reportId }: Props) {
         type="button"
         disabled={busy}
         onClick={() => vote(false)}
-        className="min-h-11 rounded-full bg-surface px-3 text-xs text-muted transition-colors duration-200 hover:bg-black/5 disabled:opacity-50"
+        className="min-h-11 rounded-full bg-surface px-3 text-xs text-muted transition-colors duration-200 hover:bg-line disabled:opacity-50"
       >
         👎 {t.confirmation.noLongerAccurate}
       </button>

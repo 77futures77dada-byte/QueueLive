@@ -58,7 +58,7 @@ export function NoteComposer({ location, onSubmitted }: Props) {
         placeholder={t.notes.placeholder}
         rows={2}
         disabled={busy}
-        className="rounded-xl border border-black/10 bg-surface px-3 py-2 text-base text-ink placeholder:text-muted focus:outline-primary disabled:opacity-50"
+        className="rounded-xl border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted focus:outline-primary disabled:opacity-50"
       />
       {noteError && <p className="text-xs text-status-high">{noteError}</p>}
 
@@ -75,7 +75,7 @@ export function NoteComposer({ location, onSubmitted }: Props) {
           type="button"
           disabled={busy}
           onClick={() => fileInputRef.current?.click()}
-          className="min-h-11 rounded-full bg-surface px-3 text-xs font-medium text-muted hover:bg-black/5 disabled:opacity-50"
+          className="min-h-11 rounded-full bg-surface px-3 text-xs font-medium text-muted hover:bg-line disabled:opacity-50"
         >
           {photoFile ? t.notes.photoAttached : t.notes.attachPhoto}
         </button>

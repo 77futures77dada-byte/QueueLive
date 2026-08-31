@@ -211,7 +211,7 @@ export function MapView() {
           instead of splitting it 45/45 — on a 375px-tall viewport, half a
           map and half a five-row list are both too cramped to actually
           use. md+ keeps the classic side-by-side layout, tab bar hidden. */}
-      <div className="flex min-h-11 shrink-0 border-b border-black/5 bg-paper md:hidden">
+      <div className="flex min-h-11 shrink-0 border-b border-line bg-paper md:hidden">
         <button
           type="button"
           onClick={() => setMobileTab("map")}

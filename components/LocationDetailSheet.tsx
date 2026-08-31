@@ -84,14 +84,14 @@ export function LocationDetailSheet({ location, status, departments, notes, onCl
             transition={{ duration: 0.2 }}
           />
           <motion.div
-            className="pointer-events-auto absolute inset-x-0 bottom-0 flex max-h-[80vh] flex-col rounded-t-2xl bg-paper shadow-2xl md:inset-x-auto md:right-4 md:bottom-4 md:max-h-[min(40rem,calc(100vh-6rem))] md:w-[22rem] md:rounded-2xl md:border md:border-black/10"
+            className="pointer-events-auto absolute inset-x-0 bottom-0 flex max-h-[80vh] flex-col rounded-t-2xl bg-paper shadow-2xl md:inset-x-auto md:right-4 md:bottom-4 md:max-h-[min(40rem,calc(100vh-6rem))] md:w-[22rem] md:rounded-2xl md:border md:border-line"
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 34, stiffness: 340, mass: 0.9 }}
           >
             <div className="flex shrink-0 items-center justify-center pt-2 md:hidden">
-              <span aria-hidden className="h-1 w-10 rounded-full bg-black/10" />
+              <span aria-hidden className="h-1 w-10 rounded-full bg-muted/40" />
             </div>
             <div className="flex shrink-0 items-center justify-end px-2">
               <button

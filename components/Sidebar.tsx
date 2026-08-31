@@ -119,8 +119,8 @@ export function Sidebar({
   }, [locations, sortMode, userPos, statusByLocation, query]);
 
   return (
-    <aside className="flex h-full w-full flex-col bg-paper md:border-r md:border-black/5">
-      <div className="border-b border-black/5 px-4 py-3">
+    <aside className="flex h-full w-full flex-col bg-paper md:border-r md:border-line">
+      <div className="border-b border-line px-4 py-3">
         <input
           type="search"
           value={query}
@@ -130,7 +130,7 @@ export function Sidebar({
         />
       </div>
 
-      <div className="flex gap-2 border-b border-black/5 px-4 py-3">
+      <div className="flex gap-2 border-b border-line px-4 py-3">
         <button
           type="button"
           onClick={() => setSortMode("status")}
@@ -163,7 +163,7 @@ export function Sidebar({
         <p className="px-4 py-3 text-sm text-muted">{t.sidebar.noResults}</p>
       )}
 
-      <ul className="flex-1 divide-y divide-black/5 overflow-y-auto">
+      <ul className="flex-1 divide-y divide-line overflow-y-auto">
         {sorted.map((location) => {
           const status = statusByLocation[location.id];
           const isSelected = location.id === selectedLocationId;

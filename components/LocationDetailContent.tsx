@@ -53,7 +53,7 @@ export function LocationDetailContent({ location, status, departments, notes }: 
     "flex min-h-11 flex-1 items-center justify-center rounded-lg border border-primary/40 px-3 text-sm font-medium text-primary transition-colors duration-200 hover:bg-primary/5";
 
   return (
-    <div className="flex flex-col divide-y divide-black/10">
+    <div className="flex flex-col divide-y divide-line">
       <div className="pb-4">
         <p className="text-base leading-snug font-semibold text-ink">{location.name}</p>
         <p className="text-sm text-muted">{t.locationType[location.type]}</p>

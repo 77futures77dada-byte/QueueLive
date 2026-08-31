@@ -97,6 +97,13 @@ export const en = {
     addNoteLabel: "Leave a note",
   },
 
+  theme: {
+    system: "System theme",
+    light: "Light theme",
+    dark: "Dark theme",
+    label: (current: string, next: string) => `${current}. Tap to switch to ${next.toLowerCase()}.`,
+  },
+
   location: {
     getDirections: "Get directions",
     call: "Call",

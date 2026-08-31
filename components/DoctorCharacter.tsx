@@ -23,15 +23,15 @@ interface Props {
   title?: string;
 }
 
-// Flat / line-art, no gradients, calm palette: white coat + cap, sky-blue
-// accents (the app's --primary family), warm-neutral face. Every character
-// shares the same head/coat so the three read as one set.
-const INK = "#3f4d59";
-const COAT = "#ffffff";
-const COAT_SHADE = "#e4eef6";
-const BLUE = "#4da2df";
-const BLUE_SOFT = "#bfe0f4";
-const SKIN = "#f0d9c9";
+// Flat / line-art, no gradients. Drawn from the app's theme tokens so the
+// characters flip with light/dark; skin stays a fixed warm tan. Every
+// character shares the same head/coat so the three read as one set.
+const INK = "var(--ink)";
+const COAT = "var(--paper)";
+const COAT_SHADE = "var(--muted-bg)";
+const BLUE = "var(--primary)";
+const BLUE_SOFT = "var(--primary-tint)";
+const SKIN = "#e6c6ac";
 
 export function DoctorCharacter({ kind, className, style, title }: Props) {
   return (

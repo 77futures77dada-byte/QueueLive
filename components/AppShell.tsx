@@ -5,6 +5,7 @@ import { Landing } from "@/components/Landing";
 import { MapClient } from "@/components/MapClient";
 import { Legend } from "@/components/Legend";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { LocaleFade } from "@/components/LocaleFade";
 import { HealthReminders } from "@/components/HealthReminders";
 import { ChatWidget } from "@/components/ChatWidget";
@@ -20,7 +21,7 @@ export function AppShell() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-start justify-between gap-3 border-b border-black/5 bg-paper px-4 py-3 shadow-sm sm:px-5 sm:py-4">
+      <header className="flex items-start justify-between gap-3 border-b border-line bg-paper px-4 py-3 shadow-sm sm:px-5 sm:py-4">
         {/* min-w-0 + truncate: appTitle is a single unbroken word in
             Estonian ("Tervishoiujärjekord") that can't wrap, so without
             this it would overflow the header and push the language
@@ -31,12 +32,13 @@ export function AppShell() {
           </h1>
           <p className="mt-1 truncate text-sm text-muted">{t.appTagline}</p>
         </LocaleFade>
-        <div className="shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
+          <ThemeToggle />
           <LanguageSwitcher />
         </div>
       </header>
       <Legend />
-      <HealthReminders className="border-b border-black/5 bg-paper px-5 pb-2" />
+      <HealthReminders className="border-b border-line bg-paper px-5 pb-2" />
       {/* relative + z-0 gives Leaflet's internal panes/controls (which use
           z-index up to 1000) a local stacking context, so that high
           z-index can't leak out and paint over page-level fixed UI like

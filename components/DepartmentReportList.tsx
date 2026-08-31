@@ -120,7 +120,7 @@ export function DepartmentReportList({ location, departments }: Props) {
   if (departments.length === 0) return null;
 
   return (
-    <div className="flex flex-col divide-y divide-black/5">
+    <div className="flex flex-col divide-y divide-line">
       {departments.map((department) => (
         <DepartmentRow key={department.id} location={location} department={department} />
       ))}

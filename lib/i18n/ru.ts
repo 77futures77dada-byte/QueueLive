@@ -101,6 +101,13 @@ export const ru = {
     addNoteLabel: "Оставить заметку",
   },
 
+  theme: {
+    system: "Системная тема",
+    light: "Светлая тема",
+    dark: "Тёмная тема",
+    label: (current: string, next: string) => `${current}. Нажмите, чтобы включить: ${next.toLowerCase()}.`,
+  },
+
   location: {
     getDirections: "Проложить маршрут",
     call: "Позвонить",

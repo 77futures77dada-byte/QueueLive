@@ -45,7 +45,7 @@ export function LandingStatusPreview() {
   if (sorted.length === 0) return null;
 
   return (
-    <ul className="w-full divide-y divide-black/10 border-y border-black/10">
+    <ul className="w-full divide-y divide-line border-y border-line">
       {sorted.map((location) => {
         const status = statusByLocation[location.id];
         const minutes = estimateMinutes(status?.status ?? "no-data");

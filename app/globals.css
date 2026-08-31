@@ -1,11 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  /* Warm off-white ground, not the old pale sky-blue. Paper sits "above"
-     surface (elevated cards) so it stays a touch lighter; both are
+  /* LIGHT — warm off-white ground, not the old pale sky-blue. Paper sits
+     "above" surface (elevated cards) so it stays a touch lighter; both are
      neutral-warm rather than tinted. Blue is an accent for interactive
      elements only — never a large fill. The status trio stays reserved
-     for state indicators. */
+     for state indicators. `--line` is the one hairline tone (borders +
+     dividers) so it can flip with the theme. */
   --paper: #fdfdfb;
   --surface: #f3f1ec;
   --ink: #2c2b27;
@@ -16,6 +17,49 @@
   --status-low: #5f9d78;
   --status-medium: #d1a13f;
   --status-high: #c96b62;
+  --line: rgba(20, 20, 18, 0.1);
+  --map-filter: saturate(0.45) brightness(1.03);
+  color-scheme: light;
+}
+
+/* DARK — same calm-clinical roles, inverted: warm near-black grounds,
+   warm light ink, a brighter blue and slightly hotter status colours so
+   they hold up on the dark surface. Applied automatically when the OS
+   asks for dark (unless the user has explicitly chosen light), and
+   directly whenever the user has picked dark. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #24231f;
+    --surface: #1a1917;
+    --ink: #eceae3;
+    --muted: #9b978c;
+    --muted-bg: #322f2a;
+    --primary: #58b0ea;
+    --primary-tint: #20364a;
+    --status-low: #6cc492;
+    --status-medium: #e2b45f;
+    --status-high: #e67d72;
+    --line: rgba(255, 255, 255, 0.12);
+    --map-filter: invert(0.92) hue-rotate(180deg) brightness(0.9) contrast(0.95)
+      saturate(0.6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #24231f;
+  --surface: #1a1917;
+  --ink: #eceae3;
+  --muted: #9b978c;
+  --muted-bg: #322f2a;
+  --primary: #58b0ea;
+  --primary-tint: #20364a;
+  --status-low: #6cc492;
+  --status-medium: #e2b45f;
+  --status-high: #e67d72;
+  --line: rgba(255, 255, 255, 0.12);
+  --map-filter: invert(0.92) hue-rotate(180deg) brightness(0.9) contrast(0.95)
+    saturate(0.6);
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -29,6 +73,7 @@
   --color-status-low: var(--status-low);
   --color-status-medium: var(--status-medium);
   --color-status-high: var(--status-high);
+  --color-line: var(--line);
   --font-sans: var(--font-humanist);
 
   /* One fluid scale, defined once, that every `text-*` utility in the app
@@ -69,20 +114,22 @@ body {
 
 /* Quieten the basemap so the coloured status markers are the only
    saturated thing on it. Filtering the tile pane alone leaves the marker
-   pane (a sibling under .leaflet-map-pane) at full contrast. */
+   pane (a sibling under .leaflet-map-pane) at full contrast. In dark mode
+   `--map-filter` also inverts + hue-rotates so OSM's white land turns
+   dark instead of glaring out of the interface. */
 .leaflet-tile-pane {
-  filter: saturate(0.45) brightness(1.03);
+  filter: var(--map-filter);
 }
 
 /* A hairline + soft shadow + small radius so the (desaturated) map reads
-   as its own panel instead of blending into the off-white page. Same
-   border tone as the in-app hairline dividers; radius matches the
+   as its own panel instead of blending into the page. `--line` is the
+   same hairline tone as the in-app dividers; radius matches the
    rounded-xl cards/buttons. The map wrapper in MapView adds the inset. */
 .leaflet-container {
   background: var(--surface);
-  border: 1px solid rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: 0 2px 10px rgba(44, 43, 39, 0.09);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
   font-family:
     var(--font-humanist),
     -apple-system,
@@ -95,39 +142,46 @@ body {
 .leaflet-control-zoom a,
 .leaflet-control-zoom {
   border-radius: 10px !important;
-  box-shadow: 0 2px 8px rgba(51, 50, 46, 0.12) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14) !important;
   border: none !important;
 }
 
 /* Leaflet's default zoom buttons are ~26px — well under the 44px touch
-   target minimum. */
+   target minimum — and default to a hard white that fights the dark
+   theme, so theme them too. */
 .leaflet-control-zoom a {
+  background: var(--paper) !important;
   color: var(--primary) !important;
   width: 44px !important;
   height: 44px !important;
   line-height: 44px !important;
+}
+.leaflet-control-zoom a:first-child {
+  border-bottom: 1px solid var(--line) !important;
+}
+.leaflet-control-zoom a:hover {
+  background: var(--muted-bg) !important;
 }
 
 /* Leaflet popups are unused — marker taps open LocationDetailSheet on
    every viewport instead (the detail view is far too tall for an anchored
    popup to hold without clipping). */
 
-/* Soft "radar" ping around the time pill for a long-wait marker — a
-   gentle, continuous cue rather than an attention-grabbing blink. Built
-   from an expanding box-shadow (rather than the old SVG circle + fill-box
-   transform trick from the previous teardrop-pin design) since the pill
-   marker is a plain HTML div, not SVG. */
-@keyframes pill-pulse {
+/* Soft "radar" ping around the head of a long-wait pin — a gentle,
+   continuous cue rather than an attention-grabbing blink. An expanding
+   box-shadow on the round wrapper div behind the pin SVG. */
+@keyframes pin-pulse {
   0% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-high) 55%, transparent);
   }
   100% {
-    box-shadow: 0 0 0 10px color-mix(in srgb, var(--status-high) 0%, transparent);
+    box-shadow: 0 0 0 12px color-mix(in srgb, var(--status-high) 0%, transparent);
   }
 }
 
-.marker-pill-high {
-  animation: pill-pulse 2s ease-out infinite;
+.marker-pin-high {
+  border-radius: 999px;
+  animation: pin-pulse 2s ease-out infinite;
 }
 
 /* LocationDetailSheet's entrance — the standard mobile-map pattern
@@ -182,7 +236,7 @@ button:not(:disabled):active {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
-  .marker-pill-high {
+  .marker-pin-high {
     animation: none !important;
   }
 }

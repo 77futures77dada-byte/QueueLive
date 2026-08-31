@@ -103,7 +103,7 @@ export function ChatWidget() {
       transition={{ type: "spring", damping: 30, stiffness: 360, mass: 0.9 }}
       className="fixed inset-0 z-30 flex h-[100dvh] flex-col overflow-hidden bg-paper shadow-2xl sm:inset-auto sm:right-5 sm:bottom-5 sm:h-[70vh] sm:max-h-[560px] sm:w-96 sm:rounded-2xl"
     >
-      <div className="flex shrink-0 items-center justify-between border-b border-black/5 px-4 py-3">
+      <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3">
         <p className="text-sm font-semibold text-ink">{t.chat.title}</p>
         <button
           type="button"
@@ -141,12 +141,12 @@ export function ChatWidget() {
         )}
       </div>
 
-      <div className="shrink-0 border-t border-black/5 px-4 py-2 text-xs leading-snug text-muted">
+      <div className="shrink-0 border-t border-line px-4 py-2 text-xs leading-snug text-muted">
         <p>{t.chat.disclaimer}</p>
         <p>{t.chat.privacyNote}</p>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 border-t border-black/5 p-3">
+      <div className="flex shrink-0 items-center gap-2 border-t border-line p-3">
         <input
           type="text"
           value={input}

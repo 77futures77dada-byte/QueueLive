@@ -45,7 +45,7 @@ export function BestOptionBanner({ locations, statusByLocation }: Props) {
   const distance = distanceMeters(userPos, best);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/5 bg-primary-tint px-5 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-primary-tint px-5 py-3">
       <div>
         <p className="text-sm font-semibold text-primary">{t.bestOption.heading(best.name)}</p>
         <p className="text-xs text-muted">{t.bestOption.distanceAway(distance)}</p>

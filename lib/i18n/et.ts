@@ -97,6 +97,13 @@ export const et = {
     addNoteLabel: "Jäta märkus",
   },
 
+  theme: {
+    system: "Süsteemi teema",
+    light: "Hele teema",
+    dark: "Tume teema",
+    label: (current: string, next: string) => `${current}. Vajuta, et lülituda: ${next.toLowerCase()}.`,
+  },
+
   location: {
     getDirections: "Kuva teekond",
     call: "Helista",

@@ -4,14 +4,17 @@
  * belonged to the previous, louder look). Hidden below lg; purely
  * decorative, so aria-hidden. */
 
-const STROKE = "#3c3a35";
-const PAPER = "#fdfdfb";
-const SHADE = "#ecebe6";
-const BLUE = "#2b86c4";
-const BLUE_SOFT = "#dfeaf3";
-const SKIN = "#efd9c8";
-const GREEN = "#e3ede6";
-const GROUND = "#d9d6cf";
+// Pulled from the app's theme tokens so the illustration flips with
+// light/dark (a light line drawing on dark, a dark one on light). Skin
+// stays a fixed warm tan — it reads on either ground.
+const STROKE = "var(--ink)";
+const PAPER = "var(--paper)";
+const SHADE = "var(--muted-bg)";
+const BLUE = "var(--primary)";
+const BLUE_SOFT = "var(--primary-tint)";
+const SKIN = "#e6c6ac";
+const GREEN = "var(--muted-bg)";
+const GROUND = "var(--muted)";
 
 interface Props {
   className?: string;
