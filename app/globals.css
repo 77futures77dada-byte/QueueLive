@@ -121,13 +121,14 @@ body {
   filter: var(--map-filter);
 }
 
-/* A hairline + soft shadow + small radius so the (desaturated) map reads
-   as its own panel instead of blending into the page. `--line` is the
-   same hairline tone as the in-app dividers; radius matches the
-   rounded-xl cards/buttons. The map wrapper in MapView adds the inset. */
+/* A bold frame so the (desaturated) map reads as a distinct panel, not
+   just a rounded rectangle. `--ink` is the text/silhouette tone and
+   inverts with the theme, so the frame stays right in both light and
+   dark. Radius matches the rounded-xl cards; the map wrapper in MapView
+   adds the inset from the page edges. */
 .leaflet-container {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 2px solid var(--ink);
   border-radius: 12px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
   font-family:
