@@ -9,9 +9,12 @@ const inter = Inter({
   weight: ["400", "500", "600", "700"],
 });
 
+// Estonian, matching the default interface language (see LocaleProvider —
+// first visit is always ET, with a RU/EN switcher).
 export const metadata: Metadata = {
-  title: "Очередь за здоровьем",
-  description: "Загруженность травмпунктов и поликлиник — в реальном времени",
+  title: "Tervishoiujärjekord",
+  description:
+    "Tallinna EMOde koormus reaalajas — seisu uuendab kohapealne personal",
 };
 
 // Runs before first paint: if the visitor has explicitly chosen a theme,

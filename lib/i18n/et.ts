@@ -136,25 +136,12 @@ export const et = {
 
   landing: {
     headline: "Leia lühem järjekord",
-    trustNote: "Külastajad uuendavad staatust ise, reaalajas",
+    trustNote: "Seisu uuendab kohapealne personal, reaalajas",
     cta: "Ava kaart",
-    todayCount: (count: number) => `Täna märkis end ${count} ${pluralPeople(count)}`,
+    todayCount: (count: number) => `Täna uuendatud ${count} korda`,
     live: "Reaalajas",
     cityLabel: "Tallinn, Eesti",
   },
-
-  // Väiksed vahelduvad laused kaardi legendi all / avalehel. Sõbralikud,
-  // mitte hirmutavad — kerge nüanss, mitte terviseloeng.
-  reminders: [
-    "Käte pesemine tõesti aitab",
-    "Hoia veidi distantsi, kui keegi köhib",
-    "Joo ootamise ajal vett",
-    "Aitäh, et aitad teistel end märkida",
-    "Väike venitus on parem kui pidev istumine",
-    "Enesetunne halveneb? Anna registratuuris teada",
-    "Hoia telefon käepärast — seis muutub kiiresti",
-    "Rahulik hingetõmme. Sa oled õiges kohas",
-  ],
 
   chat: {
     launcherLabel: "Küsi abi",

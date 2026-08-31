@@ -6,7 +6,6 @@ import { useLocale } from "@/lib/i18n/LocaleContext";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LocaleFade } from "@/components/LocaleFade";
-import { HealthReminders } from "@/components/HealthReminders";
 import { HospitalScene } from "@/components/HospitalScene";
 import { LandingStatusPreview } from "@/components/LandingStatusPreview";
 
@@ -101,17 +100,11 @@ export function Landing({ onEnter }: Props) {
             {t.landing.cta}
           </button>
 
-          <div className="mt-auto flex flex-col gap-1 pt-4 text-xs text-muted sm:flex-row sm:items-center sm:gap-2">
-            {todayCount !== null && todayCount > 0 && (
-              <span>{t.landing.todayCount(todayCount)}</span>
-            )}
-            {todayCount !== null && todayCount > 0 && (
-              <span aria-hidden className="hidden sm:inline">
-                ·
-              </span>
-            )}
-            <HealthReminders />
-          </div>
+          {todayCount !== null && todayCount > 0 && (
+            <p className="mt-auto pt-4 text-xs text-muted">
+              {t.landing.todayCount(todayCount)}
+            </p>
+          )}
         </div>
 
         {/* Fills the empty right half on desktop. Hidden below lg — no
