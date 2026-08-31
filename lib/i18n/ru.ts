@@ -58,6 +58,7 @@ export const ru = {
     success: "Спасибо! Вы помогли следующим посетителям.",
     updatedAgo: (minutes: number) => `Обновлено ${minutes} мин. назад`,
     neverReported: "Будь первым, кто оставит отметку",
+    staffConfirmed: "Подтверждено персоналом",
     // Framed as attributed, self-reported data ("сообщили"), not as fact —
     // this count is what backs the displayed status, so it stays visible
     // next to it rather than being a click-to-reveal detail.
@@ -140,7 +141,7 @@ export const ru = {
 
   landing: {
     headline: "Найди короткую очередь",
-    trustNote: "Статус обновляет персонал на месте, в реальном времени",
+    trustNote: "Статус обновляют посетители и, где доступно, персонал на месте",
     cta: "Открыть карту",
     todayCount: (count: number) => `Сегодня обновлений: ${count}`,
     live: "Реальное время",

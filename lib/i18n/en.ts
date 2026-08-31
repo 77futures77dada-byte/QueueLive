@@ -54,6 +54,7 @@ export const en = {
     success: "Thanks! You just helped the next people in line.",
     updatedAgo: (minutes: number) => `Updated ${minutes} min ago`,
     neverReported: "Be the first to check in",
+    staffConfirmed: "Confirmed by staff",
     // Framed as attributed, self-reported data ("reported"), not as fact —
     // this count is what backs the displayed status, so it stays visible
     // next to it rather than being a click-to-reveal detail.
@@ -136,7 +137,7 @@ export const en = {
 
   landing: {
     headline: "Find the shortest wait",
-    trustNote: "Updated in real time by staff at each site",
+    trustNote: "Updated by visitors — and by staff on site where available",
     cta: "Open the map",
     todayCount: (count: number) => `Updated ${count} times today`,
     live: "Live",

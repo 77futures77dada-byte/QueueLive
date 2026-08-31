@@ -14,7 +14,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Tervishoiujärjekord",
   description:
-    "Tallinna EMOde koormus reaalajas — seisu uuendab kohapealne personal",
+    "Tallinna EMOde koormus reaalajas — seisu uuendavad külastajad ja kohapealne personal",
 };
 
 // Runs before first paint: if the visitor has explicitly chosen a theme,

@@ -63,6 +63,24 @@ export function LocationDetailContent({ location, status, departments, notes }: 
       <section className="flex flex-col gap-3 py-4">
         <SectionLabel>{t.location.sectionStatus}</SectionLabel>
 
+        {status.source === "staff" && (
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-status-low/15 px-2.5 py-1 text-xs font-semibold text-status-low">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+              className="h-3.5 w-3.5"
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+            {t.report.staffConfirmed}
+          </span>
+        )}
+
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <span

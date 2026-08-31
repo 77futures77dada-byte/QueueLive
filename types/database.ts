@@ -214,6 +214,7 @@ export type LocationType = Location["type"];
 
 export type QueueReport = Database["public"]["Tables"]["queue_reports"]["Row"];
 export type LoadLevel = QueueReport["load_level"];
+export type ReportSource = QueueReport["source"];
 
 export type Department = Database["public"]["Tables"]["departments"]["Row"];
 

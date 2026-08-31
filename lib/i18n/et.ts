@@ -54,6 +54,7 @@ export const et = {
     success: "Aitäh! Sa aitasid järgmisi külastajaid.",
     updatedAgo: (minutes: number) => `Uuendatud ${minutes} min tagasi`,
     neverReported: "Ole esimene, kes märgib",
+    staffConfirmed: "Kinnitatud personali poolt",
     // Framed as attributed, self-reported data, not as fact — this count
     // is what backs the displayed status, so it stays visible next to it
     // rather than being a click-to-reveal detail.
@@ -136,7 +137,7 @@ export const et = {
 
   landing: {
     headline: "Leia lühem järjekord",
-    trustNote: "Seisu uuendab kohapealne personal, reaalajas",
+    trustNote: "Seisu uuendavad külastajad ja, kus võimalik, kohapealne personal",
     cta: "Ava kaart",
     todayCount: (count: number) => `Täna uuendatud ${count} korda`,
     live: "Reaalajas",

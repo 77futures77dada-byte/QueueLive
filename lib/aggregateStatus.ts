@@ -1,4 +1,4 @@
-import type { LoadLevel, QueueReport } from "@/types/database";
+import type { LoadLevel, QueueReport, ReportSource } from "@/types/database";
 
 /** Reports older than this are ignored entirely, even for staleness display. */
 export const STALE_THRESHOLD_MINUTES = 75;
@@ -46,6 +46,9 @@ export type AggregatedStatus =
       minutesAgo: number;
       peopleCount: number | null;
       reportsLastHour: number;
+      /** Where the freshest report driving this status came from — lets the
+       * UI badge a staff-desk update differently from a visitor's. */
+      source: ReportSource;
     }
   | {
       status: "stale";
@@ -55,6 +58,7 @@ export type AggregatedStatus =
       minutesAgo: number;
       peopleCount: number | null;
       reportsLastHour: number;
+      source: ReportSource;
     }
   | {
       status: "no-data";
@@ -64,6 +68,7 @@ export type AggregatedStatus =
       minutesAgo: null;
       peopleCount: null;
       reportsLastHour: 0;
+      source: null;
     };
 
 function ageMinutes(createdAt: string, now: number): number {
@@ -121,6 +126,7 @@ export function aggregateStatus(
       minutesAgo: null,
       peopleCount: null,
       reportsLastHour: 0,
+      source: null,
     };
   }
 
@@ -157,6 +163,7 @@ export function aggregateStatus(
       minutesAgo: Math.round(freshestAgeMinutes),
       peopleCount: freshest.people_count,
       reportsLastHour,
+      source: freshest.source,
     };
   }
 
@@ -168,6 +175,7 @@ export function aggregateStatus(
     minutesAgo: Math.round(freshestAgeMinutes),
     peopleCount: freshest.people_count,
     reportsLastHour,
+    source: freshest.source,
   };
 }
 
@@ -179,6 +187,7 @@ const NO_DATA_STATUS: AggregatedStatus = {
   minutesAgo: null,
   peopleCount: null,
   reportsLastHour: 0,
+  source: null,
 };
 
 // Concrete, fresh load levels outrank stale data, which in turn outranks
