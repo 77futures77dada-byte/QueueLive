@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/status.test.ts tests/spread.test.ts && playwright test"
+    "test": "node --test tests/status.test.ts tests/spread.test.ts tests/migration.test.mjs && playwright test"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.0",
@@ -25,6 +25,7 @@
     "@types/qrcode-generator": "^0.0.16",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "embedded-postgres": "17.12.0-beta.19",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
