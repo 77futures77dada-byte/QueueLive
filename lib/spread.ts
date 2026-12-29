@@ -144,7 +144,7 @@ export function fitAll(
     );
     const fits =
       !hidesDot && all.right - all.left <= room.width && all.bottom - all.top <= room.height;
-    return { fits, zoom, shifts, world, x: (all.left + all.right) / 2, y: (all.top + all.bottom) / 2 };
+    return { fits, tidy: !split, zoom, shifts, world, x: (all.left + all.right) / 2, y: (all.top + all.bottom) / 2 };
   };
   for (let zoom = 14; zoom >= 10.5; zoom -= 0.25) {
     const view = look(zoom);

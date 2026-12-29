@@ -735,7 +735,7 @@
   border-width: 5px;
 }
 :is([aria-pressed="true"], [aria-current]) > .pin {
-  padding: 8px 16px;
+  padding: 4px 16px;
   border: 3px solid var(--surface);
   background: var(--primary);
   box-shadow:

@@ -22,6 +22,12 @@ import { useStatus } from "./Wait";
 const MOVE_MS = 350;
 /** Between a label and the edge of the free part of the map. */
 const EDGE = 12;
+/** The same above and below when a panel is open: the map is low then. */
+const TIGHT = 4;
+/** The row of hospitals has this much empty space under its buttons. */
+const UNDER_PICKS = 12;
+/** How much farther the map may go to keep all the labels in sight beside an open panel. */
+const STEP_BACK = 0.5;
 /** Four buttons of 48 px with the gaps between them. */
 const TOOLS_HEIGHT = 204;
 const DARK = "(prefers-color-scheme: dark)";
@@ -34,14 +40,17 @@ function around(rows: HospitalRow[]): LngLatBoundsLike {
 }
 
 /** The part of the map that nothing lies on: the panel and the row of hospitals cover the rest. */
-function freeRoom(map: GlMap) {
+function freeRoom(map: GlMap, tight = false) {
   const all = map.getContainer().getBoundingClientRect();
   let { top, bottom } = all;
   const beside = (el: Element) => {
     const r = el.getBoundingClientRect();
     return !r.height || r.left >= all.right - 1 || r.right <= all.left + 1 ? null : r;
   };
-  for (const el of document.querySelectorAll(".picks")) top = Math.max(top, beside(el)?.bottom ?? top);
+  for (const el of document.querySelectorAll(".picks")) {
+    const row = beside(el);
+    if (row) top = Math.max(top, row.bottom - (tight ? UNDER_PICKS : 0));
+  }
   for (const el of document.querySelectorAll(".map-note")) bottom = Math.min(bottom, beside(el)?.top ?? bottom);
   const tools = [...document.querySelectorAll(".tools button")].map((b) => b.getBoundingClientRect().left);
   return {
@@ -181,7 +190,8 @@ export default function MapView({
   }, []);
 
   const shifts = useRef<Shift[]>([]);
-  const fitted = useRef(false);
+  /** Sizes of the labels when `showAll` found their places: these places hold until a size changes. */
+  const fitted = useRef("");
   const sizes = useCallback(
     () =>
       rows.map((row) => {
@@ -205,17 +215,20 @@ export default function MapView({
   }, [rows]);
 
   const showAll = useCallback(
-    (animate: boolean) => {
-      if (!map) return;
+    (animate: boolean, farthest = 0) => {
+      if (!map) return false;
       const { clientWidth, clientHeight } = map.getContainer();
-      const room = freeRoom(map);
+      const room = freeRoom(map, !!farthest);
+      const edge = farthest ? TIGHT : EDGE;
+      const labels = sizes();
       const view = fitAll(
         rows.map((row) => maplibregl.MercatorCoordinate.fromLngLat(row)),
-        sizes(),
-        { width: room.width - room.right - 2 * EDGE, height: room.height - 2 * EDGE }
+        labels,
+        { width: room.width - room.right - 2 * EDGE, height: room.height - 2 * edge }
       );
-      if (!view) return; // Under an open panel there is nothing to look at.
-      fitted.current = true;
+      // Under an open panel there is nothing to look at.
+      if (!view || (farthest && (!view.fits || !view.tidy || view.zoom < farthest))) return false;
+      fitted.current = JSON.stringify(labels);
       shifts.current = view.shifts;
       // The middle of the labels goes to the middle of the free part.
       const x = view.x + (clientWidth - (room.width - room.right)) / 2;
@@ -228,37 +241,55 @@ export default function MapView({
       });
       overview.current = true;
       placeLabels();
+      return true;
     },
     [map, rows, sizes, placeLabels]
   );
 
-  /** Only as far as needed to see the label, and never closer or farther. */
+  /**
+   * Only as far as needed. The label itself comes first, then its dot, then the other
+   * hospitals from the nearest one: the next tap may be on them. The map goes a little
+   * farther only if that shows all four, and never after the person has moved it.
+   */
   const reveal = useCallback(
     (slug: string) => {
       const spot = spots.current[slug];
       if (!map || !spot) return;
       const all = map.getContainer().getBoundingClientRect();
-      const room = freeRoom(map);
-      const boxes = [spot, spot.querySelector(".pin")!].map((el) => el.getBoundingClientRect());
-      const past = (low: number, high: number, min: number, max: number) =>
-        high - low > max - min || low < min ? low - min : Math.max(0, high - max);
-      const x = past(
-        Math.min(...boxes.map((b) => b.left)),
-        Math.max(...boxes.map((b) => b.right)),
-        all.left + EDGE,
-        all.right - room.right - EDGE
-      );
-      const y = past(
-        Math.min(...boxes.map((b) => b.top)),
-        Math.max(...boxes.map((b) => b.bottom)),
-        all.top + room.top + EDGE,
-        all.bottom - room.bottom - EDGE
-      );
-      if (!x && !y) return;
-      overview.current = false;
-      map.panBy([x, y], { duration: MOVE_MS, animate: !calm() });
+      const room = freeRoom(map, true);
+      const free = {
+        left: all.left + EDGE,
+        right: all.right - room.right - EDGE,
+        top: all.top + room.top + TIGHT,
+        bottom: all.bottom - room.bottom - TIGHT,
+      };
+      const labelOf = (el: HTMLElement) => el.querySelector(".pin")!.getBoundingClientRect();
+      const dot = spot.getBoundingClientRect();
+      const away = (el: HTMLElement) => {
+        const r = el.getBoundingClientRect();
+        return Math.hypot(r.x - dot.x, r.y - dot.y);
+      };
+      const others = rows
+        .map((row) => spots.current[row.slug])
+        .filter((el) => !!el && el !== spot)
+        .sort((a, b) => away(a!) - away(b!));
+      let { left, right, top, bottom } = labelOf(spot);
+      let whole = true;
+      for (const box of [dot, ...others.map((el) => labelOf(el!))]) {
+        const l = Math.min(left, box.left);
+        const r = Math.max(right, box.right);
+        const t = Math.min(top, box.top);
+        const b = Math.max(bottom, box.bottom);
+        if (r - l <= free.right - free.left && b - t <= free.bottom - free.top)
+          [left, right, top, bottom] = [l, r, t, b];
+        else whole = false;
+      }
+      if (!whole && overview.current && showAll(true, map.getZoom() - STEP_BACK)) return;
+      const x = left < free.left ? left - free.left : Math.max(0, right - free.right);
+      const y = top < free.top ? top - free.top : Math.max(0, bottom - free.bottom);
+      if (x || y) map.panBy([x, y], { duration: MOVE_MS, animate: !calm() });
     },
-    [map]
+    [map, rows, showAll]
   );
 
   // The labels are ordinary HTML over the picture, placed again on every frame of a move.
@@ -294,8 +325,7 @@ export default function MapView({
   const arrange = useCallback(() => {
     if (!map) return;
     const labels = sizes();
-    // The first view has already found their places.
-    if (!overview.current || slug || !fitted.current)
+    if (!overview.current || fitted.current !== JSON.stringify(labels))
       shifts.current = spread(
         rows.map((row, i) => {
           const { x, y } = map.project(row);
@@ -304,7 +334,7 @@ export default function MapView({
         shifts.current
       );
     placeLabels();
-  }, [map, rows, sizes, slug, placeLabels]);
+  }, [map, rows, sizes, placeLabels]);
 
   useLayoutEffect(() => {
     if (!map) return;
@@ -325,8 +355,8 @@ export default function MapView({
       const { height } = freeRoom(map);
       map.getContainer().parentElement?.style.setProperty("--room", `${height}px`);
       setRoomy(height >= TOOLS_HEIGHT);
-      // An open hospital must not change how close the map is.
-      if (overview.current && !(slug && fitted.current)) showAll(false);
+      // Beside an open hospital the map is moved by `reveal`. Closed: back to all four.
+      if (overview.current && !(slug && fitted.current)) showAll(!!fitted.current);
     };
     fit();
     const watch = new ResizeObserver(fit);
@@ -347,7 +377,8 @@ export default function MapView({
 
   useEffect(() => {
     if (slug) reveal(slug);
-  }, [slug, reveal]);
+    // `roomy`: fewer buttons leave more room for the label.
+  }, [slug, reveal, roomy]);
 
   useEffect(() => {
     if (!map || !isMap) return;

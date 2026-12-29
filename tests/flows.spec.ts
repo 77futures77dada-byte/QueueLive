@@ -264,7 +264,22 @@ const NAMES = {
   "Lääne-Tallinna": "Lääne-Tallinna Keskhaigla",
 };
 
-for (const width of [360, 390, 1440])
+/** Hospitals whose label is not wholly in the free part of the map. */
+const covered = (page: Page) =>
+  page.evaluate(() => {
+    const box = (el: Element) => el.getBoundingClientRect();
+    const over = [...document.querySelectorAll(".pick, .tools button, .sheet, .stage > .map-note")].map(box);
+    const map = box(document.querySelector(".stage > .map-first")!);
+    return [...document.querySelectorAll(".place-spot")]
+      .filter((spot) => {
+        const p = box(spot.querySelector(".pin")!);
+        const meets = over.some((o) => p.left < o.right && o.left < p.right && p.top < o.bottom && o.top < p.bottom);
+        return meets || p.left < map.left || p.right > map.right || p.top < map.top || p.bottom > map.bottom;
+      })
+      .map((spot) => spot.getAttribute("aria-label")!.split(/[:,]/)[0]);
+  });
+
+for (const width of [360, 390, 768, 1440])
   test(`map ${width}px: four hospitals in a row, one tap each, "back" closes`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 360 ? 640 : 844 });
     await page.goto("/ru");
@@ -275,19 +290,18 @@ for (const width of [360, 390, 1440])
     await expect(page.locator(".place-spot")).toHaveCount(4);
     await sheet.evaluate((el) => (el.dataset.same = "yes"));
     for (const [short, name] of Object.entries(NAMES)) {
-      // On the smallest phone a neighbour may be outside: the row above the map has all four.
       const label = spot(page, short);
-      const visible = await label.evaluate((el) => {
-        const r = el.querySelector(".pin")!.getBoundingClientRect();
-        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-        return !!top && el.contains(top);
-      });
-      await (visible ? label.locator(".pin") : page.getByRole("button", { name: short, exact: true })).click();
+      // On the smallest phone a neighbour may be outside: the row above the map has all four.
+      const hidden = width === 360 && (await covered(page)).includes(name);
+      await (hidden ? page.getByRole("button", { name: short, exact: true }) : label.locator(".pin")).click();
       await expect(sheet.getByRole("heading", { level: 2 })).toHaveText(name);
       await expect(sheet.getByRole("link", { name: `Маршрут: ${name}` })).toBeVisible();
       await expect(label).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator('.place-spot[aria-pressed="true"]')).toHaveCount(1);
       await page.waitForTimeout(450);
+      const under = await covered(page);
+      if (width === 360) expect(under).not.toContain(name);
+      else expect(under, `${name} is open`).toEqual([]);
     }
     await expect(sheet).toHaveCount(1);
     await expect(sheet).toHaveAttribute("data-same", "yes");
@@ -308,7 +322,7 @@ test("map: labels are short, big enough and never touch", async ({ page }) => {
       await expect(page.locator(".stage > .map-note")).toBeVisible();
       await expect(spot(page, "Regionaalhaigla")).toContainText(live);
       await expect(spot(page, "Lastehaigla")).toHaveText("—");
-      await page.waitForTimeout(100);
+      await page.waitForTimeout(500); // The age of the report makes a label taller, and the map gives way.
       const found = await page.evaluate(() => {
         const box = (el: Element) => el.getBoundingClientRect();
         const pins = [...document.querySelectorAll(".pin")].map(box);
