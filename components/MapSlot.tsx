@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ComponentType } from "react";
 import type { HospitalRow } from "@/lib/links";
 import type { Locale } from "@/lib/locales";
-import { giveUpOnMap, MAP_PATIENCE_MS, retryMap, setMapPhase, useMapScreen } from "@/lib/mapScreen";
+import { giveUpOnMap, MAP_PATIENCE_MS, retryMap, setMapFull, setMapPhase, useMapScreen } from "@/lib/mapScreen";
 import type MapViewType from "./MapView";
 import { Picture } from "./Signs";
 
@@ -23,6 +23,12 @@ export interface MapText {
   full: string;
   fullOff: string;
   usualNote: string;
+  list: string;
+  showMap: string;
+  more: string;
+  less: string;
+  close: string;
+  staff: string;
 }
 
 /** Text and buttons first: the map code is fetched only when the page is quiet. */
@@ -62,7 +68,7 @@ export default function MapSlot({
     () => false
   );
   const wanted = isMap || (shown && wide);
-  const { phase, attempt } = useMapScreen();
+  const { phase, attempt, full } = useMapScreen();
   const [View, setView] = useState<ComponentType<Parameters<typeof MapViewType>[0]> | null>(null);
 
   useEffect(() => {
@@ -92,6 +98,16 @@ export default function MapSlot({
       return () => window.removeEventListener("online", retryMap);
     }
   }, [wanted, phase]);
+
+  // The header is not ours, so the page is told through its root.
+  useEffect(() => {
+    if (!isMap || !full) return;
+    document.documentElement.toggleAttribute("data-map-full", true);
+    return () => document.documentElement.removeAttribute("data-map-full");
+  }, [isMap, full]);
+  useEffect(() => {
+    if (isMap) return () => setMapFull(false);
+  }, [isMap]);
 
   if (!shown) return null;
 
@@ -123,7 +139,7 @@ export default function MapSlot({
             )}
           </div>
         )}
-        {phase === "ready" && <MapNote text={text} />}
+        {phase === "ready" && !isMap && <MapNote text={text} />}
       </div>
     </div>
   );

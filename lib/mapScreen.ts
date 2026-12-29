@@ -10,17 +10,20 @@ interface MapScreen {
   phase: "loading" | "ready" | "failed";
   /** Grows with every "try again" and starts the map from the beginning. */
   attempt: number;
+  full: boolean;
 }
 
-const START: MapScreen = { phase: "loading", attempt: 0 };
+const START: MapScreen = { phase: "loading", attempt: 0, full: false };
 const screen = createStore(START);
+const change = (part: Partial<MapScreen>) => screen.set({ ...screen.get(), ...part });
 
-export const setMapPhase = (phase: MapScreen["phase"]) => screen.set({ ...screen.get(), phase });
+export const setMapPhase = (phase: MapScreen["phase"]) => change({ phase });
+export const setMapFull = (full: boolean) => change({ full });
 /** Too late for a map that is already there. */
 export const giveUpOnMap = () => {
   if (screen.get().phase === "loading") setMapPhase("failed");
 };
-export const retryMap = () => screen.set({ phase: "loading", attempt: screen.get().attempt + 1 });
+export const retryMap = () => change({ phase: "loading", attempt: screen.get().attempt + 1 });
 
 export function useMapScreen(): MapScreen {
   return useSyncExternalStore(screen.subscribe, screen.get, () => START);

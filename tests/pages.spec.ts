@@ -152,7 +152,7 @@ async function layoutProblems(page: Page) {
       if (!own || box.width < 2 || el.closest("script,style")) continue;
       if (parseFloat(getComputedStyle(el).fontSize) < (el.closest(".map-note") ? 14 : 16))
         problems.push(`small text: ${el.textContent!.slice(0, 40)}`);
-      if (!el.closest(".map") && box.right > innerWidth + 1)
+      if (!el.closest(".map, .picks") && box.right > innerWidth + 1)
         problems.push(`off screen: ${el.textContent!.slice(0, 40)}`);
     }
     for (const el of document.querySelectorAll<HTMLElement>(".choice, .btn, .sos, .tab")) {

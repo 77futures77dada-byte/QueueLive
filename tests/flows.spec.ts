@@ -1,14 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { mockMap } from "./mock-map";
 
 const DB = "http://localhost:3399";
 const TOKEN = "test-token";
 const PERH = "9ccc33a0-4fe4-477b-855c-0d46c2b9bd47";
-const ORDER = {
-  et: "Vastuvõtu järjekorra määrab seisundi raskus",
-  ru: "Порядок приёма определяет тяжесть состояния",
-  en: "The order depends on how serious the condition is",
-};
 
 interface Row {
   location_id: string;
@@ -261,15 +256,87 @@ test("distance: only after a tap, nearest first", async ({ page, context }) => {
   await expect(page.locator("a.place strong").first()).toHaveText("Lääne-Tallinna Keskhaigla");
 });
 
-test("map on a phone: labels with times, a tap opens the route", async ({ page }) => {
-  await db({ rows: [row(5, { source: "staff" })] });
+const spot = (page: Page, name: string) => page.locator(".place-spot", { hasText: name });
+const NAMES = {
+  Lastehaigla: "Tallinna Lastehaigla",
+  Regionaalhaigla: "Põhja-Eesti Regionaalhaigla",
+  "Ida-Tallinna": "Ida-Tallinna Keskhaigla",
+  "Lääne-Tallinna": "Lääne-Tallinna Keskhaigla",
+};
+
+for (const width of [360, 390, 1440])
+  test(`map ${width}px: four hospitals in a row, one tap each, "back" closes`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 360 ? 640 : 844 });
+    await page.goto("/ru");
+    await page.getByRole("link", { name: "Карта", exact: true }).click();
+    const sheet = page.locator(".sheet");
+    await expect(page.locator(".stage > .map-note")).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.locator(".place-spot")).toHaveCount(4);
+    await sheet.evaluate((el) => (el.dataset.same = "yes"));
+    for (const [short, name] of Object.entries(NAMES)) {
+      // On the smallest phone a neighbour may be outside: the row above the map has all four.
+      const label = spot(page, short);
+      const visible = await label.evaluate((el) => {
+        const r = el.firstElementChild!.getBoundingClientRect();
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return !!top && el.contains(top);
+      });
+      await (visible ? label.locator(".flag") : page.getByRole("button", { name: short, exact: true })).click();
+      await expect(sheet.getByRole("heading", { level: 2 })).toHaveText(name);
+      await expect(sheet.getByRole("link", { name: `Маршрут: ${name}` })).toBeVisible();
+      await expect(label).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator('.place-spot[aria-pressed="true"]')).toHaveCount(1);
+      await page.waitForTimeout(450);
+    }
+    await expect(sheet).toHaveCount(1);
+    await expect(sheet).toHaveAttribute("data-same", "yes");
+    await page.goBack();
+    await expect(sheet.getByRole("heading", { level: 2 })).toHaveCount(0);
+    await expect(page).toHaveURL("/ru/map");
+    await page.goBack();
+    await expect(page).toHaveURL("/ru");
+  });
+
+test("map: the cross, Esc, the empty map and a swipe down close the panel", async ({ page }) => {
   await page.goto("/ru/map");
-  await expect(page.locator(".flag")).toHaveCount(4);
-  await expect(page.locator(".flag", { hasText: "Regionaalhaigla" })).toContainText("Сейчас 1–3 часа");
-  await page.locator(".flag", { hasText: "Ida-Tallinna" }).click();
-  const card = page.locator(".map-card");
-  await expect(card.getByRole("link", { name: "Маршрут" })).toBeVisible();
-  await expect(card).toContainText(ORDER.ru);
+  const name = page.locator(".sheet h2");
+  const open = async () => {
+    await page.getByRole("button", { name: "Lastehaigla", exact: true }).click();
+    await expect(name).toBeVisible();
+    await page.waitForTimeout(450);
+  };
+  await expect(page.locator(".map-note")).toBeVisible();
+  await open();
+  await page.getByRole("button", { name: "Закрыть" }).click();
+  await expect(name).toHaveCount(0);
+  await open();
+  await page.keyboard.press("Escape");
+  await expect(name).toHaveCount(0);
+  await open();
+  await page.locator(".maplibregl-canvas").click({ position: { x: 20, y: 200 } });
+  await expect(name).toHaveCount(0);
+  await open();
+  const box = (await name.boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 20, box.y + 90, { steps: 4 });
+  await page.mouse.up();
+  await expect(name).toHaveCount(0);
+  await expect(page).toHaveURL("/ru/map");
+});
+
+test("map: a report shows its age, and an old one gives way to the usual time", async ({ page }) => {
+  await page.clock.install();
+  await db({ rows: [row(20, { source: "staff" })] });
+  await page.goto("/ru/map?h=perh");
+  const sheet = page.locator(".sheet");
+  await expect(sheet).toContainText("Люди ждут 1–3 часа");
+  await expect(sheet).toContainText("20 мин назад, персонал больницы");
+  await expect(sheet).not.toContainText("Сейчас");
+  await page.clock.runFor(102 * 60_000);
+  await expect(sheet).toContainText("Обычно 3–6 часов");
+  await expect(sheet).not.toContainText("назад");
 });
 
 test("map on a computer: beside the choices, travels to the hospital", async ({ page }) => {
@@ -283,14 +350,19 @@ test("map on a computer: beside the choices, travels to the hospital", async ({ 
 test("without map tiles the rest works", async ({ page, context }) => {
   await mockMap(context, "down");
   await page.goto("/ru/map");
-  await expect(page.getByRole("link", { name: /^Маршрут/ })).toHaveCount(4);
+  const sheet = page.locator(".sheet");
+  for (const words of ["J. Sütiste tee 19", "617 1400", "Обычно 3–6 часов", "Больница не публикует"])
+    await expect(sheet).toContainText(words);
+  await sheet.getByRole("button", { name: /Põhja-Eesti/ }).click();
+  await expect(sheet.getByRole("link", { name: /^Маршрут/ })).toBeVisible();
 });
 
 test("a map that does not come in 6 seconds offers another try", async ({ page, context }) => {
   await mockMap(context, "slow");
   await page.goto("/ru/map");
-  await expect(page.getByText("Карта открывается")).toBeVisible();
-  const again = page.getByRole("button", { name: "Повторить" });
+  await expect(page.locator(".sheet").getByText("Карта открывается")).toBeVisible();
+  await expect(page.locator(".sheet").getByText("Tervise 28, корпус A")).toBeVisible();
+  const again = page.locator(".sheet").getByRole("button", { name: "Повторить" });
   await expect(again).toBeVisible({ timeout: 8000 });
   await mockMap(context);
   await again.click();
@@ -379,6 +451,55 @@ test("offline: phones, addresses and pages never opened before", async ({ page, 
   await page.goto("/ru");
   await page.getByRole("link", { name: /Угроза жизни/ }).click();
   await expect(page.getByRole("heading", { name: "Звоните 112" })).toBeVisible();
+  await page.goto("/ru/map");
+  const list = page.locator(".sheet");
+  await expect(list.getByText(/^Карта не открылась/)).toBeVisible();
+  for (const words of ["Tervise 28", "697 7146", "Обычно до 6 часов"]) await expect(list).toContainText(words);
+});
+
+test("map: with normal text nothing scrolls, with double text nothing is cut", async ({ page }) => {
+  for (const [width, height] of [[360, 640], [390, 844], [640, 360], [844, 390], [768, 1024], [1440, 900]])
+    for (const large of [false, true]) {
+      const where = `${width}x${height} ${large ? "200%" : ""}`;
+      await page.setViewportSize({ width, height });
+      await page.goto("/ru/map?h=perh");
+      await expect(page.locator(".map-note")).toBeVisible();
+      if (large)
+        await page.evaluate(() => {
+          const all = [...document.querySelectorAll<HTMLElement>("body, body *")];
+          const sizes = all.map((el) => parseFloat(getComputedStyle(el).fontSize));
+          all.forEach((el, i) => (el.style.fontSize = `${sizes[i] * 2}px`));
+        });
+      await page.waitForTimeout(100);
+      const found = await page.evaluate(() => {
+        const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+        const [sheet, note, bar, sos] = [".sheet", ".map-note", ".bar", ".bar .sos"].map(box);
+        const words = document.querySelector<HTMLElement>(".bar .sos > span:last-child")!;
+        const meet = (a: DOMRect, b: DOMRect) =>
+          a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+        const el = document.querySelector<HTMLElement>(".sheet")!;
+        return {
+          pageScrolls: document.documentElement.scrollHeight > innerHeight + 1,
+          sos: sos.top >= 0 && sos.bottom <= innerHeight + 1 && sos.right <= innerWidth + 1,
+          sosWords: words.scrollWidth <= words.clientWidth + 1 && words.getBoundingClientRect().right <= sos.right + 1,
+          noteCovered: meet(note, sheet),
+          sheetHeight: sheet.height,
+          sheetScrolls: el.scrollHeight <= el.clientHeight + 1 || getComputedStyle(el).overflowY === "auto",
+          barBelow: bar.width < innerWidth || bar.bottom <= innerHeight + 1,
+        };
+      });
+      expect(found, where).toMatchObject({ sos: true, sosWords: true, noteCovered: false, sheetScrolls: true, barBelow: true });
+      expect(found.sheetHeight, where).toBeGreaterThan(150);
+      if (!large) expect(found.pageScrolls, where).toBe(false);
+      // Whatever does not fit can be scrolled to.
+      const last = page.locator(".sheet").getByRole("link", { name: "О больнице" });
+      if (await last.count()) {
+        const more = page.getByRole("button", { name: "Подробнее" });
+        if (await more.isVisible()) await more.click();
+        await last.scrollIntoViewIfNeeded();
+        await expect(last, where).toBeInViewport({ ratio: 1 });
+      }
+    }
 });
 
 test("keyboard: from the question to a route without a mouse", async ({ page }) => {

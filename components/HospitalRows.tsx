@@ -10,6 +10,38 @@ import type { Locale } from "@/lib/locales";
 import { Icon } from "./Signs";
 import { WaitLine } from "./Wait";
 
+/** Nearest first once the person shares a location. */
+export function useStops<Row extends HospitalRow>(rows: Row[]) {
+  const { coords } = usePosition();
+  const stops = rows.map((row) => ({ row, meters: coords && distanceMeters(coords, row) }));
+  if (coords) stops.sort((a, b) => (a.meters ?? 0) - (b.meters ?? 0));
+  return stops;
+}
+
+/** The "show distance" button, gone once the distance is known. */
+export function Locate({ lang }: { lang: Locale }) {
+  const t = liveText[lang];
+  const { coords, status } = usePosition();
+  if (coords) return null;
+  return (
+    <div aria-live="polite">
+      {status === "denied" ? (
+        <p className="text-muted">{t.distanceDenied}</p>
+      ) : (
+        <button
+          type="button"
+          onClick={requestPosition}
+          disabled={status === "asking"}
+          className="btn btn-line w-full"
+        >
+          <Icon name="pin" />
+          {status === "asking" ? t.distanceAsking : t.distance}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Hospitals as stops on the path. Nearest first once the person shares a location. */
 export default function HospitalRows({
   lang,
@@ -25,9 +57,8 @@ export default function HospitalRows({
   locate?: boolean;
 }) {
   const t = liveText[lang];
-  const { coords, status } = usePosition();
-  const stops = rows.map((row) => ({ row, meters: coords && distanceMeters(coords, row) }));
-  if (coords) stops.sort((a, b) => (a.meters ?? 0) - (b.meters ?? 0));
+  const { coords } = usePosition();
+  const stops = useStops(rows);
 
   const wait = (row: HospitalRow) => (
     <WaitLine lang={lang} dbId={row.dbId} usual={row.usual} published={row.published} />
@@ -94,21 +125,7 @@ export default function HospitalRows({
       {locate && !coords && (
         <div className="stop tail">
           <span />
-          <div aria-live="polite">
-            {status === "denied" ? (
-              <p className="text-muted">{t.distanceDenied}</p>
-            ) : (
-              <button
-                type="button"
-                onClick={requestPosition}
-                disabled={status === "asking"}
-                className="btn btn-line w-full"
-              >
-                <Icon name="pin" />
-                {status === "asking" ? t.distanceAsking : t.distance}
-              </button>
-            )}
-          </div>
+          <Locate lang={lang} />
         </div>
       )}
     </>

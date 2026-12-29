@@ -741,13 +741,393 @@
   right: 7px;
   bottom: 100%;
 }
-.map-card {
+/* --- the map screen ------------------------------------------------------ */
+
+/* The screen stands still and only the panel scrolls, or a finger on the map would
+   catch the page. With very large text the parts need more than one screen: then the
+   page grows and scrolls, and 112 stays in its place. */
+html:has(.sheet) {
+  overscroll-behavior: none;
+}
+body:has(.sheet) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.stage:has(> .sheet) {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: stretch;
+  max-width: none;
+  padding: 0;
+}
+.stage:has(> .sheet) > * {
+  width: auto;
+  max-width: none;
+  margin: 0;
+}
+.stage > .map-first {
   position: absolute;
-  inset: auto 10px 10px;
-  z-index: 500;
-  max-width: 520px;
-  margin-inline: auto;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.2);
+  inset: 0;
+  height: auto;
+  min-height: 0;
+}
+.map-first .map {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.picks,
+.sheet,
+.stage > .map-note {
+  position: relative;
+  z-index: 1;
+}
+.picks {
+  display: flex;
+  gap: 8px;
+  /* Room for one label at least, more of it for larger text. */
+  margin-bottom: 4.4em !important;
+  padding: 12px 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* Between the buttons the finger is on the map. */
+  pointer-events: none;
+}
+.picks:has(~ .sheet[data-open="true"]) {
+  margin-bottom: 0 !important;
+}
+.pick {
+  flex: none;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 2px solid var(--hair);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.16);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  pointer-events: auto;
+}
+.pick[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.stage > .map-note {
+  align-self: flex-start;
+  margin-top: auto;
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 45dvh;
+  padding: 0 16px 8px;
+  overflow: hidden auto;
+  border-radius: 24px 24px 0 0;
+  background: var(--surface);
+  box-shadow: 0 -4px 24px rgb(0 0 0 / 0.16);
+}
+.sheet[data-open="true"] {
+  flex: 1 0 45dvh;
+  max-height: none;
+  padding-bottom: 32px;
+}
+.sheet > * {
+  flex: none;
+}
+.sheet:focus {
+  outline: none;
+}
+.sheet h1,
+.sheet h2 {
+  flex: 1 1 min(100% - 60px, 7em);
+  min-width: 0;
+  font-size: 22px;
+}
+.sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-inline: -16px;
+  padding: 16px 16px 0;
+  background: var(--surface);
+}
+.shut {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-right: -8px;
+  border-radius: 50%;
+  background: var(--tint);
+}
+.fold {
+  min-height: 48px;
+  padding: 4px 0;
+  color: var(--accent);
+  font-size: 18px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.sheet-do {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5em), 1fr));
+  gap: 12px;
+}
+.sheet-do .btn {
+  gap: 8px;
+  padding-inline: 8px;
+  font-size: 18px;
+}
+.sheet-status {
+  display: grid;
+  gap: 12px;
+}
+.more {
+  display: grid;
+  gap: 16px;
+}
+ul.more {
+  gap: 0;
+}
+.hospital {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding-block: 24px;
+  border-top: 1px solid var(--hair);
+}
+.hospital > button {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+.hospital strong {
+  font-size: 20px;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.hospital .link {
+  display: inline-block;
+  padding-block: 8px;
+}
+.grab,
+.fold {
+  display: none;
+}
+
+.map-first .tools {
+  top: 72px;
+  right: 16px;
+  display: flex;
+  flex-flow: column wrap-reverse;
+  align-content: flex-start;
+  width: 48px;
+  max-height: var(--room);
+}
+
+/* A phone held upright: the panel lies over the lower part of the map. */
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px) {
+  body:has(.sheet) .bar {
+    position: sticky;
+    bottom: 0;
+  }
+  .sheet[data-open="false"] .more {
+    display: none;
+  }
+  .sheet-head {
+    touch-action: none;
+  }
+  .fold {
+    display: block;
+  }
+  .grab {
+    position: absolute;
+    top: 8px;
+    left: calc(50% - 24px);
+    display: block;
+    width: 48px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--muted);
+  }
+}
+
+/* Same widths as elsewhere, but large words take a second row instead of being cut. */
+@media (max-width: 1023px) {
+  body:has(.sheet) .top {
+    flex-wrap: wrap;
+  }
+  body:has(.sheet) .brand {
+    flex: 1 1 0;
+    min-width: min-content;
+  }
+  body:has(.sheet) .bar {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  body:has(.sheet) .tab {
+    flex: 1 1 0;
+    min-width: max-content;
+  }
+  body:has(.sheet) .sos {
+    flex: 1.5 1 0;
+  }
+}
+body:has(.sheet) .bar .sos {
+  min-width: max-content;
+}
+@media (max-width: 299px) {
+  .picks {
+    margin-bottom: 220px !important;
+  }
+  body:has(.sheet) .tab {
+    min-height: 48px;
+  }
+  body:has(.sheet) .tab svg {
+    display: none;
+  }
+}
+
+/* A computer, a tablet, a phone on its side: the panel stands beside the map. */
+@media (min-width: 768px), (orientation: landscape) and (max-height: 520px) {
+  .stage:has(> .sheet) {
+    display: grid;
+    grid-template: auto minmax(160px, 1fr) / clamp(260px, 45%, 416px) minmax(0, 1fr);
+    gap: 0;
+  }
+  .stage > .map-first {
+    position: relative;
+    grid-area: 1 / 2 / 3 / 3;
+    top: 0;
+  }
+  .stage > .map-note {
+    grid-area: 2 / 2;
+    align-self: end;
+    justify-self: start;
+  }
+  .picks {
+    grid-area: 1 / 1;
+    margin-bottom: 0 !important;
+    background: var(--surface);
+    pointer-events: auto;
+  }
+  .pick {
+    box-shadow: none;
+  }
+  /* The list below names them all already. */
+  .picks:not(:has([aria-pressed="true"])),
+  .sheet-status {
+    display: none;
+  }
+  /* Takes the height it is given and never asks for more. */
+  .sheet,
+  .sheet[data-open="true"] {
+    grid-area: 2 / 1;
+    height: 0;
+    min-height: 100%;
+    max-height: none;
+    padding-bottom: 32px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+@media (min-width: 768px) and (min-height: 521px) {
+  .picks {
+    flex-wrap: wrap;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  body:has(.sheet) .bar {
+    position: sticky;
+    bottom: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .map-first .tools {
+    top: 16px;
+  }
+  .picks {
+    padding: 24px 32px 0;
+  }
+  .sheet {
+    gap: 16px;
+    padding-inline: 32px;
+  }
+  .sheet-head {
+    margin-inline: -32px;
+    padding: 24px 32px 0;
+  }
+  .sheet h1,
+  .sheet h2 {
+    font-size: 30px;
+  }
+}
+/* On its side a phone has little height, so the three buttons stand in a column. */
+@media (max-width: 1023px) and (orientation: landscape) and (max-height: 520px) {
+  body:has(.sheet) {
+    display: grid;
+    grid-template: auto auto minmax(auto, 1fr) / minmax(0, 1fr) auto;
+  }
+  body:has(.sheet) .top {
+    min-height: 48px;
+  }
+  body:has(.sheet) .stage {
+    grid-area: 3 / 1;
+  }
+  body:has(.sheet) .bar {
+    position: sticky;
+    inset: 0 auto auto;
+    grid-area: 1 / 2 / 4 / 3;
+    align-self: start;
+    flex-flow: column;
+    align-items: stretch;
+    width: max-content;
+    min-width: 172px;
+    height: 100dvh;
+    overflow-y: auto;
+    border-top: 0;
+    border-left: 1px solid var(--hair);
+  }
+  body:has(.sheet) .bar > * {
+    flex: none;
+  }
+  body:has(.sheet) .sos {
+    order: -1;
+  }
+}
+
+/* Full screen takes the header and the tabs, never 112 and never "prototype". */
+[data-map-full] .top,
+[data-map-full] .bar .tab {
+  display: none;
+}
+@media (min-width: 1024px) {
+  [data-map-full] .map-first .tools {
+    top: 72px;
+  }
 }
 .me {
   position: absolute;
@@ -835,21 +1215,6 @@
     width: 100%;
     max-width: 720px;
     margin-inline: auto;
-  }
-  .map-first {
-    order: -1;
-    width: auto;
-    max-width: none;
-    height: calc(100dvh - 236px);
-    min-height: 60dvh;
-    margin: -14px -16px 28px;
-  }
-  .map-first .map {
-    border-width: 0 0 1px;
-    border-radius: 0;
-  }
-  .map-first .map {
-    height: 100%;
   }
   .side {
     display: none;
