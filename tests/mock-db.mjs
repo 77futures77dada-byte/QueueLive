@@ -13,6 +13,11 @@ const initial = () => ({
   down: false,
   migrated: true,
   rateLimited: false,
+  /** Every n-th report is stored, but the answer is lost on the way back. */
+  loseEvery: 0,
+  /** Every n-th report is cut off before it is stored. Chrome repeats some of these by itself. */
+  failEvery: 0,
+  tries: 0,
 });
 let state = initial();
 
@@ -22,6 +27,26 @@ const body = (req) =>
     req.on("data", (c) => (text += c));
     req.on("end", () => resolve(text ? JSON.parse(text) : null));
   });
+
+/** As the trigger of migration 0011: ids, the age and the server's time. Null when it is stored. */
+function store(row) {
+  const known = state.inserts.find((r) => r.id === row.id);
+  if (state.migrated) {
+    if (known)
+      return known.location_id === row.location_id && known.source === row.source
+        ? { code: "23505", message: "already_saved" }
+        : { code: "P0001", message: "id_taken" };
+    const age = Math.max(0, row.age_seconds ?? 0);
+    if (age > 1800) return { code: "P0001", message: "too_old" };
+    row.created_at = new Date(Date.now() - age * 1000).toISOString();
+  } else {
+    if (known) return { code: "23505", message: "duplicate key value" };
+    row.created_at ??= new Date().toISOString();
+  }
+  state.inserts.push(row);
+  state.rows.push(row);
+  return null;
+}
 
 createServer(async (req, res) => {
   const url = new URL(req.url, "http://mock");
@@ -42,26 +67,30 @@ createServer(async (req, res) => {
     return send(200, state);
   }
   if (state.down) return send(503, { message: "down" });
+  const writes = req.method === "POST" && /queue_reports|staff_report/.test(url.pathname);
+  if (writes) state.tries++;
+  if (writes && state.failEvery && state.tries % state.failEvery === 0) return res.destroy();
+  const loses = writes && state.loseEvery && state.tries % state.loseEvery === 0;
 
   if (url.pathname === "/rest/v1/queue_reports") {
     if (req.method === "GET") {
       const since = Date.parse(url.searchParams.get("created_at")?.replace("gte.", "") ?? 0);
+      const id = url.searchParams.get("id")?.replace("eq.", "");
       return send(
         200,
         state.rows
-          .filter((r) => Date.parse(r.created_at) >= since)
+          .filter((r) => Date.parse(r.created_at) >= since && (!id || r.id === id))
           .map((r) => (state.migrated ? { wait_bucket: null, ...r } : r))
       );
     }
-    if (!state.migrated && "wait_bucket" in data)
-      return send(400, { code: "PGRST204", message: "Could not find the 'wait_bucket' column" });
+    if (!state.migrated && ("wait_bucket" in data || "age_seconds" in data))
+      return send(400, { code: "PGRST204", message: "Could not find the 'age_seconds' column" });
     if (state.migrated && data.source === "staff")
       return send(403, { code: "42501", message: "new row violates row-level security policy" });
     if (state.rateLimited) return send(400, { code: "P0001", message: "rate_limited" });
-    const row = { source: "public", created_at: new Date().toISOString(), ...data };
-    state.inserts.push(row);
-    state.rows.push(row);
-    return send(201);
+    const problem = store({ source: "public", ...data });
+    if (loses) return send(504, { message: "gateway timeout" });
+    return problem ? send(problem.code === "23505" ? 409 : 400, problem) : send(201);
   }
   if (url.pathname === "/rest/v1/rpc/staff_location") {
     const ok = data.p_token === STAFF_TOKEN && data.p_slug === "perh";
@@ -71,17 +100,18 @@ createServer(async (req, res) => {
     if (!state.migrated)
       return send(404, { code: "PGRST202", message: "Could not find the function" });
     if (data.p_token !== STAFF_TOKEN) return send(400, { code: "P0001", message: "invalid_token" });
-    const created_at = new Date().toISOString();
-    const row = {
+    const id = data.p_id ?? crypto.randomUUID();
+    const problem = store({
+      id,
       location_id: PERH,
       load_level: data.p_level,
       device_id: "staff",
       source: "staff",
-      created_at,
-    };
-    state.inserts.push(row);
-    state.rows.push(row);
-    return send(200, created_at);
+      age_seconds: data.p_age_seconds,
+    });
+    if (loses) return send(504, { message: "gateway timeout" });
+    if (problem && problem.code !== "23505") return send(400, problem);
+    return send(200, state.inserts.find((r) => r.id === id).created_at);
   }
   return send(404, { message: `mock has no ${url.pathname}` });
 }).listen(PORT, () => console.log(`mock db on ${PORT}`));

@@ -1,7 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
-const DB = 3399;
-const SITE = 3211;
+// Other ports let two halves of the suite run side by side, each with its own database.
+const DB = Number(process.env.TEST_DB_PORT ?? 3399);
+const SITE = Number(process.env.TEST_SITE_PORT ?? 3211);
 
 export default defineConfig({
   testDir: "tests",

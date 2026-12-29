@@ -85,6 +85,8 @@ export interface Database {
           source: "public" | "staff";
           /** Added by migration 0011: absent until it is applied. */
           wait_bucket?: string | null;
+          age_seconds?: number | null;
+          received_at?: string | null;
           created_at: string;
         };
         Insert: {
@@ -96,6 +98,7 @@ export interface Database {
           device_id: string;
           source?: "public" | "staff";
           wait_bucket?: string | null;
+          age_seconds?: number | null;
           created_at?: string;
         };
         Update: {
@@ -197,7 +200,12 @@ export interface Database {
     Functions: {
       /** Added by migration 0011. */
       staff_report: {
-        Args: { p_token: string; p_level: "low" | "medium" | "high" };
+        Args: {
+          p_token: string;
+          p_level: "low" | "medium" | "high";
+          p_id?: string;
+          p_age_seconds?: number;
+        };
         Returns: string;
       };
       staff_location: {

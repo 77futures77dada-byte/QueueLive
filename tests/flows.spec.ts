@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockMap } from "./mock-map";
 
-const DB = "http://localhost:3399";
+const DB = `http://localhost:${process.env.TEST_DB_PORT ?? 3399}`;
 const TOKEN = "test-token";
 const PERH = "9ccc33a0-4fe4-477b-855c-0d46c2b9bd47";
 
@@ -25,8 +25,8 @@ const row = (minutesAgo: number, over: Partial<Row> = {}): Row => ({
 
 const db = (state: Record<string, unknown> = {}) =>
   fetch(`${DB}/__test`, { method: "POST", body: JSON.stringify(state) });
-const inserts = async (): Promise<Row[]> =>
-  (await (await fetch(`${DB}/__test`)).json()).inserts;
+const state = async () => (await fetch(`${DB}/__test`)).json();
+const inserts = async (): Promise<Row[]> => (await state()).inserts;
 
 test.beforeEach(async ({ context }) => {
   await db();
@@ -133,113 +133,177 @@ test("without the database the site still answers", async ({ page }) => {
   await expect(page.getByText("Реальное время")).toHaveCount(0);
 });
 
-// --- one-tap report --------------------------------------------------------------------
+// --- the visitor's report ----------------------------------------------------------------
 
-test("report: one tap, thanks, sent after the undo time, then limited", async ({ page }) => {
-  await page.clock.install();
+/** The answer is chosen by one tap and sent by another. */
+async function answer(page: Page, name: string) {
+  await page.getByRole("button", { name }).click();
+  await page.getByRole("button", { name: "Отправить" }).click();
+}
+const minutesOld = (r: Row) => Math.round((Date.now() - Date.parse(r.created_at)) / 60_000);
+
+test("report: choose, send, thanks only after the server, then limited", async ({ page }) => {
   await page.goto("/ru/hospital/perh");
+  const send = page.getByRole("button", { name: "Отправить" });
+  await expect(send).toBeDisabled();
+  await page.getByRole("button", { name: "До 1 часа" }).click();
   await page.getByRole("button", { name: "3–5 часов" }).click();
-  await expect(page.getByText("Спасибо")).toBeVisible();
-  await expect(page.getByText("Отправим через 30 секунд")).toBeVisible();
-  await page.clock.fastForward(25_000);
+  await expect(page.getByRole("button", { name: "3–5 часов" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "До 1 часа" })).toHaveAttribute("aria-pressed", "false");
   expect(await inserts()).toHaveLength(0);
-  await page.clock.fastForward(6_000);
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/rest/v1/queue_reports*", async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
+  await send.click();
+  await expect(page.getByText("Отправляем")).toBeVisible();
+  await expect(page.getByText("Спасибо")).toHaveCount(0);
+  release();
+  await expect(page.getByText("Спасибо")).toBeVisible();
   await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Отменить" })).toHaveCount(0);
   const [sent] = await inserts();
-  expect(sent).toMatchObject({ location_id: PERH, load_level: "high", wait_bucket: "3to5" });
-  expect(sent.source).toBe("public");
+  expect(sent).toMatchObject({ location_id: PERH, load_level: "high", wait_bucket: "3to5", source: "public" });
   await expect(page.getByText(/^1 отметка/)).toBeVisible();
 
   await page.reload();
-  await page.getByRole("button", { name: "До 1 часа" }).click();
+  await answer(page, "До 1 часа");
   await expect(page.getByText(/Снова можно через 30 минут/)).toBeVisible();
   expect(await inserts()).toHaveLength(1);
 
   // The limit is per hospital.
   await page.goto("/ru/hospital/ida-tallinna");
-  await page.getByRole("button", { name: "До 1 часа" }).click();
+  await answer(page, "До 1 часа");
   await expect(page.getByText("Спасибо")).toBeVisible();
 });
 
-test("report: undo sends nothing and allows another answer", async ({ page }) => {
-  await page.clock.install();
-  await page.goto("/ru/hospital/perh");
-  await page.getByRole("button", { name: "До 1 часа" }).click();
-  await page.getByRole("button", { name: "Отменить" }).click();
-  await expect(page.getByRole("button", { name: "До 1 часа" })).toBeVisible();
-  await page.clock.fastForward(40_000);
-  await page.waitForTimeout(500);
-  expect(await inserts()).toHaveLength(0);
+test("report: on a narrow phone every answer fits its button, choosing moves nothing", async ({ page }) => {
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 640 });
+    for (const lang of ["et", "ru", "en"]) {
+      await page.goto(`/${lang}/hospital/perh`);
+      const form = page.locator("div.panel[aria-live=polite]");
+      const answers = form.locator("button[aria-pressed]");
+      await expect(answers).toHaveCount(4);
+      const height = (await form.boundingBox())!.height;
+      for (const answer of await answers.all()) {
+        await answer.click();
+        await expect(answer).toHaveAttribute("aria-pressed", "true");
+        expect(await answer.evaluate((b) => b.scrollWidth - b.clientWidth), `${lang} ${width}`).toBeLessThanOrEqual(0);
+        expect((await form.boundingBox())!.height, `${lang} ${width}`).toBe(height);
+      }
+    }
+  }
 });
 
-test("report: closing the page sends it", async ({ page }) => {
+test("report: closing the page right after the tap does not lose it", async ({ page, context }) => {
   await page.goto("/ru/hospital/perh");
   await expect(page.getByText("За последние 2 часа отметок нет.")).toBeVisible();
-  await page.getByRole("button", { name: "Больше 5 часов" }).click();
-  await expect(page.getByText("Спасибо")).toBeVisible();
+  await answer(page, "Больше 5 часов");
   await page.close();
+  // If the browser has dropped the request, the next visit sends the same report.
+  const next = await context.newPage();
+  await next.goto("/ru/hospital/perh");
   await expect.poll(async () => (await inserts()).length).toBe(1);
+  await next.waitForTimeout(500);
+  expect(await inserts()).toHaveLength(1);
 });
 
-test("report: a reload within the undo time does not lose it", async ({ page }) => {
+test("report: works before migration 0011, also when the first answer was lost", async ({ page }) => {
+  await db({ migrated: false, loseEvery: 2 });
   await page.goto("/ru/hospital/perh");
-  await page.getByRole("button", { name: "3–5 часов" }).click();
-  await expect(page.getByText("Спасибо")).toBeVisible();
-  await page.reload();
+  await answer(page, "Больше 5 часов");
+  await expect(page.getByText("Не отправлено")).toBeVisible();
+  await db({ ...(await state()), loseEvery: 0 });
+  await page.getByRole("button", { name: "Повторить" }).click();
   await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible();
-  expect((await inserts()).length).toBeGreaterThan(0);
-  await expect(page.getByText(/^1 отметка/)).toBeVisible();
-});
-
-test("report: works before migration 0011", async ({ page }) => {
-  await db({ migrated: false });
-  await page.clock.install();
-  await page.goto("/ru/hospital/perh");
-  await page.getByRole("button", { name: "Больше 5 часов" }).click();
-  await page.clock.fastForward(31_000);
-  await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible();
-  const [sent] = await inserts();
-  expect(sent.load_level).toBe("high");
-  expect(sent).not.toHaveProperty("wait_bucket");
+  const all = await inserts();
+  expect(all).toHaveLength(1);
+  expect(all[0].load_level).toBe("high");
+  expect(all[0]).not.toHaveProperty("wait_bucket");
 });
 
 test("report: the server's limit and a lost connection are said plainly", async ({ page }) => {
-  await page.clock.install();
   await db({ rateLimited: true });
   await page.goto("/ru/hospital/perh");
-  await page.getByRole("button", { name: "1–3 часа" }).click();
-  await page.clock.fastForward(31_000);
+  await answer(page, "1–3 часа");
   await expect(page.getByText(/Снова можно через 30 минут/)).toBeVisible();
 
   await db({ down: true });
   await page.goto("/ru/hospital/lastehaigla");
-  await page.getByRole("button", { name: "1–3 часа" }).click();
-  await page.clock.fastForward(31_000);
-  await expect(page.getByText(/Отметка не отправилась/)).toBeVisible({ timeout: 20_000 });
+  await answer(page, "1–3 часа");
+  await expect(page.getByText("Не отправлено")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Спасибо")).toHaveCount(0);
   await db();
-  await page.getByRole("button", { name: "Ещё раз" }).click();
+  await page.getByRole("button", { name: "Повторить" }).click();
   await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible();
 });
 
-test("report: a lost one goes by itself when the internet is back, an old one does not", async ({
-  page,
-}) => {
-  await page.clock.install();
+test("report: a server that never answers does not leave \"sending\" for ever", async ({ page }) => {
+  await page.route("**/rest/v1/queue_reports*", (route) =>
+    route.request().method() === "POST" ? undefined : route.continue()
+  );
   await page.goto("/ru/hospital/perh");
-  for (const [minutes, sent] of [[5, 1], [45, 0]] as const) {
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
-    await db({ down: true });
-    await page.getByRole("button", { name: "1–3 часа" }).click();
-    await page.clock.fastForward(31_000);
-    await expect(page.getByText(/Отметка не отправилась/)).toBeVisible({ timeout: 20_000 });
-    await db();
-    await page.clock.fastForward(minutes * 60_000);
-    await page.evaluate(() => window.dispatchEvent(new Event("online")));
-    if (sent) await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible();
-    else await expect(page.getByRole("button", { name: "1–3 часа" })).toBeVisible();
-    expect(await inserts()).toHaveLength(sent);
-  }
+  await answer(page, "1–3 часа");
+  await expect(page.getByText("Отправляем")).toBeVisible();
+  await expect(page.getByText("Не отправлено")).toBeVisible({ timeout: 20_000 });
+});
+
+for (const clock of ["right", "three hours behind", "two days ahead"])
+  test(`report: a late one keeps the time of the tap, an old one is refused (clock ${clock})`, async ({ page }) => {
+    const shift = { right: 0, "three hours behind": -3 * 3600_000, "two days ahead": 48 * 3600_000 }[clock]!;
+    await page.clock.install({ time: Date.now() + shift });
+    await page.goto("/ru/hospital/perh");
+    for (const [minutes, sent] of [[29, 1], [31, 0]] as const) {
+      await page.evaluate(() => localStorage.clear());
+      await page.reload();
+      await db({ down: true });
+      await answer(page, "1–3 часа");
+      await expect(page.getByText("Не отправлено")).toBeVisible({ timeout: 20_000 });
+      await db();
+      await page.clock.fastForward(minutes * 60_000);
+      await page.evaluate(() => window.dispatchEvent(new Event("online")));
+      if (sent) {
+        await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible();
+        expect(minutesOld((await inserts())[0])).toBe(29);
+      } else {
+        await expect(page.getByText("Отметка устарела, отметьте заново.")).toBeVisible();
+        await expect(page.getByRole("button", { name: "1–3 часа" })).toBeVisible();
+      }
+      expect(await inserts()).toHaveLength(sent);
+    }
+  });
+
+test("load: 100 visitors, lost requests and lost answers, 100 reports and no doubles", async ({ browser }) => {
+  test.setTimeout(120_000);
+  await db({ failEvery: 5, loseEvery: 7 });
+  let next = 0;
+  const visitors = async () => {
+    while (next++ < 100) {
+      const context = await browser.newContext({ serviceWorkers: "block" });
+      const page = await context.newPage();
+      await page.goto("/ru/hospital/perh");
+      await answer(page, "3–5 часов");
+      const thanks = page.getByText("Спасибо");
+      const retry = page.getByRole("button", { name: "Повторить" });
+      for (;;) {
+        await expect(thanks.or(retry)).toBeVisible({ timeout: 20_000 });
+        if (await thanks.isVisible()) break;
+        await retry.click();
+        await expect(retry).toHaveCount(0, { timeout: 1000 }).catch(() => {});
+      }
+      await context.close();
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, visitors));
+  const all = await inserts();
+  // At least one request in four had to be repeated.
+  expect((await state()).tries).toBeGreaterThan(125);
+  expect(all).toHaveLength(100);
+  expect(new Set(all.map((r) => r.device_id)).size).toBe(100);
 });
 
 // --- distance and map ---------------------------------------------------------------------
@@ -482,8 +546,62 @@ test("staff: a wrong link and a failure are said plainly", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Alla 1 tunni/ })).toBeVisible();
   await db({ down: true });
   await page.getByRole("button", { name: /Alla 1 tunni/ }).click();
-  await expect(page.getByText(/Ei salvestunud/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/Saatmata.*Не отправлено/)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/Salvestatud kell/)).toHaveCount(0);
+  await db();
+  await page.getByRole("button", { name: /Повторить/ }).click();
+  await expect(page.getByText(/Salvestatud kell/)).toBeVisible();
+  expect(await inserts()).toHaveLength(1);
+});
+
+test("staff: a new tap replaces the last one at once, without a limit", async ({ page, context }) => {
+  await page.goto(`/staff/perh/${TOKEN}`);
+  await page.getByRole("button", { name: /Alla 1 tunni/ }).click();
+  await expect(page.getByText(/Salvestatud kell/)).toBeVisible();
+  await page.getByRole("button", { name: /Üle 3 tunni/ }).click();
+  await expect(page.getByText(/Üle 3 tunni, just nüüd/)).toBeVisible();
+  const visitor = await context.newPage();
+  await visitor.goto("/ru/hospital/perh");
+  await expect(visitor.getByText("больше 3 часов", { exact: true })).toBeVisible();
+  await expect(visitor.getByText("до 1 часа", { exact: true })).toHaveCount(0);
+});
+
+test("staff: a late tap keeps its time, an old one is refused", async ({ page }) => {
+  await page.clock.install();
+  await page.goto(`/staff/perh/${TOKEN}`);
+  await expect(page.getByRole("button", { name: /1–3 tundi/ })).toBeVisible();
+  for (const [minutes, sent] of [[29, 1], [31, 0]] as const) {
+    await db({ down: true });
+    await page.getByRole("button", { name: /1–3 tundi/ }).click();
+    await expect(page.getByText(/Не отправлено/)).toBeVisible({ timeout: 20_000 });
+    await db();
+    await page.clock.fastForward(minutes * 60_000);
+    await page.getByRole("button", { name: /Повторить/ }).click();
+    if (sent) {
+      await expect(page.getByText(/Salvestatud kell/)).toBeVisible();
+      expect(minutesOld((await inserts())[0])).toBe(29);
+    } else await expect(page.getByText(/Отметка устарела, отметьте заново/)).toBeVisible();
+    expect(await inserts()).toHaveLength(sent);
+  }
+});
+
+test("load: 100 taps of the staff, lost requests and lost answers, 100 reports", async ({ page }) => {
+  test.setTimeout(120_000);
+  await db({ failEvery: 5, loseEvery: 7 });
+  await page.goto(`/staff/perh/${TOKEN}`);
+  const saved = page.getByText(/Salvestatud kell/);
+  const retry = page.getByRole("button", { name: /Повторить/ });
+  for (let i = 0; i < 100; i++) {
+    await page.getByRole("button", { name: [/Alla 1 tunni/, /1–3 tundi/, /Üle 3 tunni/][i % 3] }).first().click();
+    for (;;) {
+      await expect(saved.or(retry)).toBeVisible();
+      if (await saved.isVisible()) break;
+      await retry.click();
+    }
+  }
+  expect((await state()).tries).toBeGreaterThan(125);
+  const levels = (await inserts()).map((r) => r.load_level);
+  expect(levels).toEqual(Array.from({ length: 100 }, (_, i) => ["low", "medium", "high"][i % 3]));
 });
 
 test("staff: the printed label carries a code", async ({ page }) => {

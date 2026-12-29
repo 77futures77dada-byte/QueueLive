@@ -25,12 +25,13 @@ interface LiveText {
   markQuestion: string;
   markNote: string;
   thanks: string;
-  undo: string;
-  willSend: string;
+  send: string;
   sending: string;
   sent: string;
   limited: string;
+  expired: string;
   error: string;
+  errorNote: string;
   retry: string;
   route: string;
   call: string;
@@ -68,14 +69,15 @@ export const liveText: Record<Locale, LiveText> = {
     distanceDenied: "Asukohta ei õnnestunud leida. Nimekiri töötab ka ilma selleta.",
     straight: (km) => `${km} km linnulennult`,
     markQuestion: "Kui kaua oled juba oodanud?",
-    markNote: "Üks vajutus, ilma registreerimata. Aitab teisi.",
+    markNote: "Ilma registreerimata. Aitab teisi.",
     thanks: "Aitäh",
-    undo: "Võta tagasi",
-    willSend: "Saadame 30 sekundi pärast. Seni saad tagasi võtta.",
-    sending: "Saadame märget",
+    send: "Saada",
+    sending: "Saadame",
     sent: "Sinu märge on salvestatud.",
     limited: "Oled siin juba märkinud. Uuesti saab 30 minuti pärast.",
-    error: "Märge ei läinud teele. Saadame uuesti, kui internet on tagasi.",
+    expired: "Märge on aegunud, märgi uuesti.",
+    error: "Saatmata",
+    errorNote: "Saadame uuesti, kui internet on tagasi.",
     retry: "Proovi uuesti",
     route: "Teekond",
     call: "Helista",
@@ -99,15 +101,16 @@ export const liveText: Record<Locale, LiveText> = {
     distanceDenied: "Не получилось узнать, где вы. Список работает и без этого.",
     straight: (km) => `${km} км по прямой`,
     markQuestion: "Сколько вы уже ждёте?",
-    markNote: "Одно нажатие, без регистрации. Это поможет другим.",
+    markNote: "Без регистрации. Это поможет другим.",
     thanks: "Спасибо",
-    undo: "Отменить",
-    willSend: "Отправим через 30 секунд. Пока можно отменить.",
-    sending: "Отправляем отметку",
+    send: "Отправить",
+    sending: "Отправляем",
     sent: "Ваша отметка сохранена.",
     limited: "Вы уже отметили эту больницу. Снова можно через 30 минут.",
-    error: "Отметка не отправилась. Отправим снова, когда появится интернет.",
-    retry: "Ещё раз",
+    expired: "Отметка устарела, отметьте заново.",
+    error: "Не отправлено",
+    errorNote: "Отправим снова, когда появится интернет.",
+    retry: "Повторить",
     route: "Маршрут",
     call: "Позвонить",
   },
@@ -130,14 +133,15 @@ export const liveText: Record<Locale, LiveText> = {
     distanceDenied: "Could not find where you are. The list works without it.",
     straight: (km) => `${km} km in a straight line`,
     markQuestion: "How long have you been waiting?",
-    markNote: "One tap, no sign-up. It helps others.",
+    markNote: "No sign-up. It helps others.",
     thanks: "Thank you",
-    undo: "Undo",
-    willSend: "We send it in 30 seconds. Until then you can undo.",
-    sending: "Sending your report",
+    send: "Send",
+    sending: "Sending",
     sent: "Your report is saved.",
     limited: "You have already reported here. You can again in 30 minutes.",
-    error: "The report was not sent. We will try again when the internet is back.",
+    expired: "This report is too old. Please report again.",
+    error: "Not sent",
+    errorNote: "We will try again when the internet is back.",
     retry: "Try again",
     route: "Directions",
     call: "Call",

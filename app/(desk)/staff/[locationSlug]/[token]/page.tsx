@@ -4,6 +4,8 @@ import { use, useCallback, useEffect, useState, useSyncExternalStore } from "rea
 import qrcode from "qrcode-generator";
 import { Gauge, Icon, Logo } from "@/components/Signs";
 import { ago, formatTime } from "@/lib/i18n/live";
+import { newId } from "@/lib/deviceId";
+import { saveStaffReport } from "@/lib/saveReport";
 import { FRESH_MINUTES } from "@/lib/status";
 import { supabase } from "@/lib/supabase";
 import type { LoadLevel, StaffLocation } from "@/types/database";
@@ -22,28 +24,13 @@ const LEVELS: { level: LoadLevel; bars: 1 | 2 | 3; label: string; sub: string }[
 ];
 
 type Last = { level: LoadLevel; at: string };
+type Tap = { id: string; level: LoadLevel; at: number };
 
 function qrSvg(text: string): string {
   const qr = qrcode(0, "M");
   qr.addData(text);
   qr.make();
   return qr.createSvgTag(6, 2);
-}
-
-/** Returns the server's time of the report. */
-async function sendReport(token: string, locationId: string, level: LoadLevel): Promise<string> {
-  const { data, error } = await supabase.rpc("staff_report", { p_token: token, p_level: level });
-  if (!error) return data;
-  // PGRST202: the function comes with migration 0011. Until then, write as before.
-  if (error.code !== "PGRST202") throw error;
-  const { error: insertError } = await supabase.from("queue_reports").insert({
-    location_id: locationId,
-    load_level: level,
-    device_id: `staff-kiosk:${locationId}`,
-    source: "staff",
-  });
-  if (insertError) throw insertError;
-  return new Date().toISOString();
 }
 
 export default function StaffPage({
@@ -57,7 +44,9 @@ export default function StaffPage({
   const [last, setLast] = useState<Last | null>(null);
   const [now, setNow] = useState(0);
   const [saving, setSaving] = useState<LoadLevel | null>(null);
-  const [failed, setFailed] = useState(false);
+  /** Not confirmed by the server: "try again" sends this very tap, with its id and its time. */
+  const [unsent, setUnsent] = useState<Tap | null>(null);
+  const [expired, setExpired] = useState(false);
   const [saved, setSaved] = useState(false);
   const [showLabel, setShowLabel] = useState(false);
   const selfUrl = useSyncExternalStore(
@@ -96,18 +85,26 @@ export default function StaffPage({
     return () => clearInterval(timer);
   }, [load]);
 
-  async function report(level: LoadLevel) {
+  const press = (level: LoadLevel) => void report({ id: newId(), level, at: Date.now() });
+
+  async function report(tap: Tap) {
     if (!location || saving) return;
-    setSaving(level);
-    setFailed(false);
+    setSaving(tap.level);
+    setUnsent(null);
+    setExpired(false);
     setSaved(false);
     try {
-      const at = await sendReport(token, location.id, level);
-      setLast({ level, at });
-      setNow(Date.parse(at));
+      const { outcome, at } = await saveStaffReport(
+        token,
+        { id: tap.id, location_id: location.id, load_level: tap.level },
+        tap.at
+      );
+      if (outcome !== "saved") return setExpired(true);
+      setLast({ level: tap.level, at });
+      setNow(Date.now());
       setSaved(true);
     } catch {
-      setFailed(true);
+      setUnsent(tap);
     } finally {
       setSaving(null);
     }
@@ -186,7 +183,7 @@ export default function StaffPage({
               type="button"
               aria-pressed={current}
               disabled={saving !== null}
-              onClick={() => void report(level)}
+              onClick={() => press(level)}
               className={`flex min-h-32 flex-col items-center justify-center gap-3 rounded-3xl border-4 p-4 transition-transform active:scale-[0.98] ${
                 current ? "border-accent bg-tint" : "border-hair bg-surface"
               }`}
@@ -200,9 +197,20 @@ export default function StaffPage({
       </div>
 
       <div className="panel flex min-h-24 items-center gap-4" aria-live="polite">
-        {failed ? (
+        {saving ? (
+          <p className="text-xl font-bold">Saadame · Отправляем</p>
+        ) : unsent ? (
+          <div className="flex flex-1 flex-wrap items-center justify-between gap-4">
+            <p role="alert" className="text-xl font-bold">
+              Saatmata: {LEVELS.find((l) => l.level === unsent.level)?.label} · Не отправлено
+            </p>
+            <button type="button" className="btn" onClick={() => void report(unsent)}>
+              Proovi uuesti · Повторить
+            </button>
+          </div>
+        ) : expired ? (
           <p role="alert" className="text-xl font-bold">
-            Ei salvestunud. Vajuta uuesti. · Не сохранилось, нажмите ещё раз.
+            Märge on aegunud, märgi uuesti. · Отметка устарела, отметьте заново.
           </p>
         ) : fresh ? (
           <>

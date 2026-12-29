@@ -10,4 +10,9 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
-export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey);
+export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
+  global: {
+    // A report that is on its way must not die with the page.
+    fetch: (url, init) => fetch(url, { ...init, keepalive: init?.method === "POST" }),
+  },
+});
