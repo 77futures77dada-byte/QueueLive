@@ -24,7 +24,7 @@ export default function ForHospitals() {
         <p className="wrap py-1.5">Prototüüp. Arst ei ole tekste kontrollinud.</p>
       </aside>
       <main className="stage wrap">
-        <div>
+        <div className="lg:sticky lg:top-28">
           <h1 className="question">Üks vajutus. Inimesed teavad, kui kaua oodata.</h1>
           <p className="mt-5 text-xl">
             Registratuur märgib ooteaja kolme nupuga. Inimene näeb seda telefonis enne, kui ta kohale

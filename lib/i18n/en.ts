@@ -34,13 +34,13 @@ export const en: Dictionary = {
     signs: [
       "Not breathing, choking or breathing with great difficulty",
       "Lost consciousness or is confused",
-      "Squeezing in the chest, pale face, very fast pulse",
+      "Chest pain or squeezing in the chest",
       "Speech suddenly gone or the body will not move",
-      "A seizure lasts several minutes and the person does not come round",
-      "Heavy bleeding that will not stop",
+      "A seizure is happening now, or the person does not come round after it",
+      "Bleeding will not stop",
       "Allergy: hard to breathe or swallow, swollen tongue",
       "An object is stuck in the throat or was swallowed and will not come out",
-      "Severe pain in the head, chest or belly, and medicine does not help",
+      "Severe pain in the head or belly, and medicine does not help",
       "After an injury cannot stand up or move an arm or leg",
       "A burn with large blisters, or feeling unwell after a burn",
       "Poisoning: great weakness, pale skin, seizures, poor vision",
@@ -64,7 +64,7 @@ export const en: Dictionary = {
   },
   answer: {
     danger:
-      "Hard to breathe, chest pain, losing consciousness? Severe pain in the head or belly, and medicine does not help? Call\u00a0112",
+      "Hard to breathe, chest pain, losing consciousness, bleeding will not stop? Severe pain in the head or belly, and medicine does not help? Call\u00a0112",
     adultTitle: "Adults: where to go",
     childTitle: "Children: Tallinna Lastehaigla",
     teenInjuryTitle: "Teenager, injury: where to go",
@@ -73,7 +73,7 @@ export const en: Dictionary = {
     openOne: "EMO means emergency department. Open day and night.",
     all: "Injury, illness or pain",
     illnessNote:
-      "For an injury choose Regionaalhaigla or Ida-Tallinna Keskhaigla: the trauma doctor is there.",
+      "With an injury: Regionaalhaigla or Ida-Tallinna Keskhaigla.",
     details: "About the hospital",
     special: "Eyes, ears, pregnancy, poisoning",
     specialItems: [
@@ -82,25 +82,28 @@ export const en: Dictionary = {
       "Bleeding or severe pain in pregnancy: women's clinic of Ida-Tallinna Keskhaigla, Ravi 18, building B.",
       "Possible poisoning: 16662, day and night. If the person feels unwell, call 112.",
     ],
-    emoTitle: "When to go to an emergency department",
-    adultSigns: [
+    emoTitle: "Definitely go if",
+    illnessSigns: [
       "Sudden severe pain. In the chest: 112 right away. In the head or belly, and medicine does not help: also 112",
-      "Fresh injury: strong swelling, changed shape, hard to move",
-      "Wound, burn, broken bone or animal bite",
-      "Bleeding does not stop",
       "Fever above 38.5 °C and medicine does not bring it down",
-      "Great weakness",
+      "Great weakness. Came suddenly, almost fainting: 112",
+    ],
+    injurySigns: [
+      "Fresh injury: strong swelling, changed shape, hard to move. Cannot move it at all: 112",
+      "Wound, burn, broken bone or animal bite. Bleeding will not stop: 112",
     ],
     childSigns: [
       "Baby under 3 months with a fever above 38 °C",
       "Fever above 38.5 °C and medicine does not bring it down",
       "The child is very drowsy or weak",
       "Belly pain with blood in the stool",
-      "Fresh injury: strong swelling, changed shape, hard to move",
-      "Wound, burn or animal bite",
-      "First ever seizure",
+      "Fresh injury: strong swelling, changed shape, hard to move. Cannot move it at all: 112",
+      "Wound, burn or animal bite. Bleeding will not stop: 112",
+      "First ever seizure. Happening now: 112",
     ],
-    signsDoubt: "This is not a full list. In doubt? Call 1220 or 112.",
+    signsDoubt:
+      "This is not a full list. Worried? Go, or call 1220. Getting worse? Call 112.",
+    otherTeen: "Not this? See",
   },
   unsure: {
     title: "Call 1220",
@@ -128,11 +131,10 @@ export const en: Dictionary = {
     dutyLink: "About the on-call doctor",
     dontWait: "Do not wait until morning if",
     dontWaitItems: [
-      "the pain is severe and medicine does not help",
+      "the pain is severe",
       "fever is above 38.5 °C and medicine does not bring it down",
       "a baby under 3 months has a fever above 38 °C",
       "the injured part is very swollen or changed shape",
-      "bleeding does not stop",
       "there is great weakness",
     ],
     goEmo: "Choose an emergency department",

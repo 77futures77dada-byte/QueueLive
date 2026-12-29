@@ -32,13 +32,13 @@ export const et = {
     signs: [
       "Ei hinga, lämbub või hingab väga raskelt",
       "Kaotas teadvuse või on segaduses",
-      "Rinnus pigistab, nägu on kahvatu, pulss on väga kiire",
+      "Valu rinnus või rinnus pigistab",
       "Kõne kadus järsku või keha ei liigu",
-      "Krambid kestavad mitu minutit ja inimene ei tule teadvusele",
-      "Tugev verejooks, mida ei saa peatada",
+      "Krambid kestavad praegu või inimene ei tule pärast neid teadvusele",
+      "Verejooks ei peatu",
       "Allergia: raske on hingata või neelata, keel on turses",
       "Ese on kurgus kinni või alla neelatud ega tule välja",
-      "Tugev valu peas, rinnus või kõhus ja ravim ei aita",
+      "Tugev valu peas või kõhus ja ravim ei aita",
       "Pärast vigastust ei saa püsti tõusta või kätt-jalga liigutada",
       "Suurte villidega põletus või on põletuse järel halb olla",
       "Mürgistus: suur nõrkus, kahvatus, krambid, halb nägemine",
@@ -58,7 +58,7 @@ export const et = {
   },
   answer: {
     danger:
-      "Raske hingata, valu rinnus, teadvus kaob? Tugev valu peas või kõhus ja ravim ei aita? Helista\u00a0112",
+      "Raske hingata, valu rinnus, teadvus kaob, verejooks ei peatu? Tugev valu peas või kõhus ja ravim ei aita? Helista\u00a0112",
     adultTitle: "Täiskasvanu: kuhu sõita",
     childTitle: "Lapsele: Tallinna Lastehaigla",
     teenInjuryTitle: "Nooruk, trauma: kuhu sõita",
@@ -67,7 +67,7 @@ export const et = {
     openOne: "EMO on erakorralise meditsiini osakond. Avatud ööpäev läbi.",
     all: "Trauma, haigus või valu",
     illnessNote:
-      "Trauma korral vali Regionaalhaigla või Ida-Tallinna Keskhaigla: traumatoloog on seal.",
+      "Traumaga: Regionaalhaigla või Ida-Tallinna Keskhaigla.",
     details: "Haigla info",
     special: "Silm, kõrv, rasedus, mürgistus",
     specialItems: [
@@ -76,25 +76,28 @@ export const et = {
       "Raseduse ajal veritsus või tugev valu: Ida-Tallinna Keskhaigla naistekliinik, Ravi 18, B-korpus.",
       "Mürgistuse kahtlus: mürgistusinfo 16662, ööpäev läbi. Kui on halb olla, helista 112.",
     ],
-    emoTitle: "Millal EMOsse sõita",
-    adultSigns: [
+    emoTitle: "Sõida kindlasti, kui",
+    illnessSigns: [
       "Järsku tugev valu. Rinnus: kohe 112. Peas või kõhus ja ravim ei aita: ka 112",
-      "Värske vigastus: tugev turse, kuju on muutunud, raske liigutada",
-      "Haav, põletus, luumurd või looma hammustus",
-      "Verejooks ei lõpe",
       "Palavik üle 38,5 °C ja ravim seda ei alanda",
-      "Suur nõrkus",
+      "Suur nõrkus. Tuli järsku, peaaegu minestab: 112",
+    ],
+    injurySigns: [
+      "Värske vigastus: tugev turse, kuju on muutunud, raske liigutada. Ei saa üldse liigutada: 112",
+      "Haav, põletus, luumurd või looma hammustus. Verejooks ei peatu: 112",
     ],
     childSigns: [
       "Alla 3 kuu vanusel lapsel on palavik üle 38 °C",
       "Palavik üle 38,5 °C ja ravim seda ei alanda",
       "Laps on väga loid või nõrk",
       "Kõhuvalu koos verise väljaheitega",
-      "Värske vigastus: tugev turse, kuju on muutunud, raske liigutada",
-      "Haav, põletus või looma hammustus",
-      "Esimene krambihoog",
+      "Värske vigastus: tugev turse, kuju on muutunud, raske liigutada. Ei saa üldse liigutada: 112",
+      "Haav, põletus või looma hammustus. Verejooks ei peatu: 112",
+      "Esimene krambihoog. Kestab praegu: 112",
     ],
-    signsDoubt: "See ei ole täielik nimekiri. Kahtled? Helista 1220 või 112.",
+    signsDoubt:
+      "See ei ole täielik nimekiri. Oled mures? Sõida kohale või helista 1220. Läheb halvemaks? Helista 112.",
+    otherTeen: "Ei ole see? Vaata",
   },
   unsure: {
     title: "Helista 1220",
@@ -121,11 +124,10 @@ export const et = {
     dutyLink: "Valveperearsti info",
     dontWait: "Ära oota hommikuni, kui",
     dontWaitItems: [
-      "valu on tugev ja ravim ei aita",
+      "valu on tugev",
       "palavik on üle 38,5 °C ja ravim seda ei alanda",
       "alla 3 kuu vanusel lapsel on palavik üle 38 °C",
       "vigastatud koht on tugevalt turses või muutis kuju",
-      "verejooks ei lõpe",
       "on suur nõrkus",
     ],
     goEmo: "Vali EMO",

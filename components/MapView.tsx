@@ -69,7 +69,7 @@ function Flag({
   const icon = useMemo(
     () =>
       divIcon({
-        className: `${OPENS[row.slug]}${active ? " flag-on" : ""}`,
+        className: `spot ${OPENS[row.slug]}${active ? " flag-on" : ""}`,
         iconSize: [0, 0],
         // Our own strings only, nothing typed by people gets here.
         html: `<span class="flag"><b>${row.mapName}</b><span>${label}</span></span>`,

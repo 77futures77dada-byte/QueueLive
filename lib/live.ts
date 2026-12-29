@@ -10,6 +10,7 @@ const POLL_MS = 60_000;
 export const UNDO_MS = 30_000;
 export const MARK_LIMIT_MINUTES = 30;
 const MARKS_KEY = "queuelive_marks";
+const UNSENT_KEY = "queuelive_unsent";
 
 function createStore<T>(initial: T) {
   let value = initial;
@@ -140,26 +141,33 @@ const marks = createStore<Record<string, MarkState>>({});
 const NO_MARKS: Record<string, MarkState> = {};
 const pending = new Map<string, { bucket: Bucket; timer: ReturnType<typeof setTimeout> }>();
 
-function readTimes(): Record<string, number> {
+function read<T>(key: string): Record<string, T> {
   try {
-    return JSON.parse(localStorage.getItem(MARKS_KEY) ?? "{}");
+    return JSON.parse(localStorage.getItem(key) ?? "{}");
   } catch {
     return {};
   }
 }
 
-function writeTime(locationId: string, time: number | null) {
-  const times = readTimes();
-  if (time === null) delete times[locationId];
-  else times[locationId] = time;
+function write<T>(key: string, locationId: string, value: T | null) {
+  const all = read<T>(key);
+  if (value === null) delete all[locationId];
+  else all[locationId] = value;
   try {
-    localStorage.setItem(MARKS_KEY, JSON.stringify(times));
+    localStorage.setItem(key, JSON.stringify(all));
   } catch {
     // Private mode without storage: the database limit still applies.
   }
 }
 
+const readTimes = () => read<number>(MARKS_KEY);
+const writeTime = (locationId: string, time: number | null) => write(MARKS_KEY, locationId, time);
+
 function setMark(locationId: string, state: MarkState | null) {
+  // Kept until it is surely sent, so that a reload or a closed page does not lose it.
+  if (state?.phase === "undoable")
+    write(UNSENT_KEY, locationId, { bucket: state.bucket, at: Date.now() });
+  else if (state?.phase !== "sending" && state?.phase !== "error") write(UNSENT_KEY, locationId, null);
   const next = { ...marks.get() };
   if (state) next[locationId] = state;
   else delete next[locationId];
@@ -241,9 +249,9 @@ export function undoMark(locationId: string): void {
 }
 
 /**
- * The page is closing or hidden: one plain request that outlives it, no second attempt.
- * shortcut: going to another site in the same tab within the undo time loses the report,
- * because the browser drops the CORS preflight. Worth a same-origin endpoint if that matters.
+ * The page is closing or hidden: one plain request that outlives it. The browser may drop
+ * its CORS preflight, so the next visit sends it again. A double is harmless: one device
+ * counts once.
  */
 function flush() {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -271,6 +279,10 @@ let flushReady = false;
 function subscribeMarks(listener: () => void) {
   if (!flushReady) {
     flushReady = true;
+    for (const [locationId, unsent] of Object.entries(read<{ bucket: Bucket; at: number }>(UNSENT_KEY))) {
+      setMark(locationId, { phase: "error", ...unsent });
+      retryMark(locationId);
+    }
     window.addEventListener("pagehide", flush);
     window.addEventListener("online", () => Object.keys(marks.get()).forEach(retryMark));
     // On a phone, switching to a call or another app may be the last thing we hear.

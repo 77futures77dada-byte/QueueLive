@@ -19,6 +19,8 @@
   --wait-high: #a86a00;
   --shadow: 0 1px 2px rgb(20 32 31 / 0.06), 0 6px 20px rgb(20 32 31 / 0.06);
   --map-filter: grayscale(1) sepia(0.22) hue-rotate(60deg) contrast(0.72) brightness(1.12);
+  /* Behind the pictures: at night lighter than a card, or dark shapes sink. */
+  --plate: #ffffff;
   --station: 72px;
   --rail: 6px;
   --wide: 1400px;
@@ -38,6 +40,7 @@
     --wait-mid: #e8bf55;
     --wait-high: #b57a14;
     --shadow: none;
+    --plate: #35504a;
     --map-filter: invert(1) grayscale(1) sepia(0.6) hue-rotate(118deg) brightness(0.8) contrast(0.85);
     color-scheme: dark;
   }
@@ -393,6 +396,9 @@
     letter-spacing: -0.03em;
     color: var(--accent);
   }
+  .station:has(img) {
+    background: var(--plate);
+  }
   .station img {
     width: 58px;
     height: 58px;
@@ -539,7 +545,7 @@
     line-height: 1.2;
   }
   .wait-big {
-    font-size: 24px;
+    font-size: clamp(22px, 5.6vw, 24px);
     letter-spacing: -0.015em;
   }
   .badge {
@@ -628,21 +634,48 @@
   background: var(--primary);
   color: var(--on-primary);
 }
-/* The corner without a curve points at the hospital. */
+/* A dot marks the place, a short leg ties the label to it. */
+.spot::before {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.flag::after {
+  content: "";
+  position: absolute;
+  width: 4px;
+  height: 10px;
+  background: var(--accent);
+}
 .flag-up-right .flag {
-  bottom: 0;
-  left: 0;
-  border-bottom-left-radius: 0;
+  bottom: 18px;
+  left: -12px;
+}
+.flag-up-right .flag::after {
+  top: 100%;
+  left: 7px;
 }
 .flag-down-right .flag {
-  top: 0;
-  left: 0;
-  border-top-left-radius: 0;
+  top: 18px;
+  left: -12px;
+}
+.flag-down-right .flag::after {
+  bottom: 100%;
+  left: 7px;
 }
 .flag-down-left .flag {
-  top: 0;
-  right: 0;
-  border-top-right-radius: 0;
+  top: 18px;
+  right: -12px;
+}
+.flag-down-left .flag::after {
+  right: 7px;
+  bottom: 100%;
 }
 .map-card {
   position: absolute;
@@ -954,6 +987,11 @@
 ::view-transition-group(site-top),
 ::view-transition-group(site-bar) {
   z-index: 10;
+}
+/* The path line belongs to the page itself and stays under its stations. */
+::view-transition-group(.morph),
+::view-transition-group(.stay) {
+  z-index: 1;
 }
 ::view-transition-old(site-top),
 ::view-transition-old(site-bar),

@@ -40,3 +40,4 @@ npm run build
 - [DB](docs/DB.md): база и миграция, которую надо запустить руками
 - [DECISIONS](docs/DECISIONS.md): что решено и почему
 - [PILOT](docs/PILOT.md): предложение больнице
+- [EVENING](docs/EVENING.md): что посмотреть, слабые места, что решить

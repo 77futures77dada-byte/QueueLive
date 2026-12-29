@@ -169,7 +169,9 @@ export default function StaffPage({
       <header className="flex items-center gap-3">
         <Logo size={56} />
         <div>
-          <p className="font-semibold">{location.name}</p>
+          <p className="font-semibold">
+            {location.name} <span className="font-normal text-muted">· prototüüp</span>
+          </p>
           <h1 className="text-[clamp(30px,5vw,48px)] leading-none">Kui kaua praegu oodatakse?</h1>
           <p className="mt-1 text-base text-muted">Сколько сейчас ждут?</p>
         </div>
@@ -189,8 +191,8 @@ export default function StaffPage({
                 current ? "border-accent bg-tint" : "border-hair bg-surface"
               }`}
             >
-              <Gauge level={bars} width={96} />
-              <span className="text-[clamp(34px,7vw,56px)] leading-none font-extrabold">{label}</span>
+              <Gauge level={bars} width={120} />
+              <span className="text-[clamp(34px,5vw,76px)] leading-none font-extrabold">{label}</span>
               <span className="text-xl text-muted">{saving === level ? "Salvestan" : sub}</span>
             </button>
           );

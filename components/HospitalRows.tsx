@@ -29,13 +29,16 @@ export default function HospitalRows({
   const stops = rows.map((row) => ({ row, meters: coords && distanceMeters(coords, row) }));
   if (coords) stops.sort((a, b) => (a.meters ?? 0) - (b.meters ?? 0));
 
+  const wait = (row: HospitalRow) => (
+    <WaitLine lang={lang} dbId={row.dbId} usual={row.usual} published={row.published} />
+  );
+  // To compare hospitals the wait stands above the buttons. "Not published" is nothing to compare.
+  const waitFirst = (row: HospitalRow) => actions && row.published;
   const details = (row: HospitalRow) => (
     <>
       <span className="mt-1 block">{row.address}</span>
       <span className="block text-base text-muted">{row.translated}</span>
-      <span className="mt-2 block">
-        <WaitLine lang={lang} dbId={row.dbId} usual={row.usual} published={row.published} />
-      </span>
+      {!waitFirst(row) && <span className="mt-2 block">{wait(row)}</span>}
     </>
   );
 
@@ -57,6 +60,7 @@ export default function HospitalRows({
                       {t.straight(formatKm(meters, lang))}
                     </span>
                   )}
+                  {waitFirst(row) && <span className="mt-2 block">{wait(row)}</span>}
                   {!actions && details(row)}
                 </Link>
                 {actions && (

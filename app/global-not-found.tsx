@@ -14,7 +14,7 @@ export default function NotFound() {
   return (
     <html lang="et" className={onest.variable}>
       <body>
-        <main className="mx-auto max-w-2xl px-4 pt-6 pb-10">
+        <main className="wrap grid items-center gap-x-14 pt-6 pb-10 lg:grid-cols-2">
           <div className="path">
             <div className="head">
               <span className="station">
@@ -42,12 +42,14 @@ export default function NotFound() {
               <BigSos label="" />
             </Stop>
           </div>
-          <Picture
-            name="signpost_mobile"
-            width={400}
-            height={333}
-            className="mx-auto mt-8 h-auto w-full max-w-[400px]"
-          />
+          <div>
+            <Picture
+              name="signpost_mobile"
+              width={400}
+              height={333}
+              className="mx-auto mt-8 h-auto w-full max-w-[400px] lg:max-w-[520px]"
+            />
+          </div>
         </main>
       </body>
     </html>

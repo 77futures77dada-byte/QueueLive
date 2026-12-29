@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import Answer, { Danger, Head, List, Sources, Stop } from "@/components/Answer";
 import HospitalRows from "@/components/HospitalRows";
-import { Picture } from "@/components/Signs";
+import { Icon, Picture } from "@/components/Signs";
 import { HOSPITALS, SOURCES, toRow, type HospitalSlug } from "@/lib/hospitals";
 import { dictionaries, isLocale } from "@/lib/i18n";
 
@@ -38,8 +39,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function EmoPage({ params }: Props) {
   const { lang, who } = await params;
   if (!isLocale(lang) || !isWho(who)) notFound();
-  const { answer: t, hospital } = dictionaries[lang];
+  const { answer: t, hospital, call } = dictionaries[lang];
   const child = who === "child";
+  const signs = {
+    adult: [...t.illnessSigns, ...t.injurySigns],
+    child: t.childSigns,
+    "teen-injury": t.injurySigns,
+    "teen-illness": t.illnessSigns,
+  }[who];
+  const other: Who | null =
+    who === "teen-injury" ? "teen-illness" : who === "teen-illness" ? "teen-injury" : null;
+  const rows = PLACES[who].map((slug) => toRow(HOSPITALS[slug], lang));
+  // "Adults: from 18" on the first card would read as a refusal to someone of 16.
+  if (who === "teen-injury") rows[0].ages = HOSPITALS.perh.takes[1][lang];
 
   return (
     <Answer lang={lang} current="emo" back={`/${lang}/emo`}>
@@ -47,24 +59,35 @@ export default async function EmoPage({ params }: Props) {
         {who.startsWith("teen") ? "16–17" : <Picture name={child ? "child" : "adult_injury"} width={62} />}
       </Head>
       <Danger lang={lang} />
-      <HospitalRows
-        lang={lang}
-        rows={PLACES[who].map((slug) => toRow(HOSPITALS[slug], lang))}
-        actions
-        locate={!child}
-      />
-      <Stop>
-        <p>{child ? `${t.all}. ${t.openOne}` : t.open}</p>
-        {who === "adult" && <p className="mt-2">{t.illnessNote}</p>}
-      </Stop>
+      {who === "adult" && (
+        <Stop>
+          <p className="font-semibold">{t.illnessNote}</p>
+        </Stop>
+      )}
+      <HospitalRows lang={lang} rows={rows} actions locate={!child} />
       <Stop icon="wait">
         <p className="pt-2.5 font-semibold">{hospital.order}</p>
       </Stop>
       <Stop icon="list" title={t.emoTitle}>
         <div className="panel grid gap-4">
-          <List items={child ? t.childSigns : t.adultSigns} />
           <p className="font-semibold">{t.signsDoubt}</p>
+          <List items={signs} />
+          <a href="tel:1220" className="btn btn-line">
+            <Icon name="call" />
+            {call} 1220
+          </a>
+          {other && (
+            <p>
+              {t.otherTeen}:{" "}
+              <Link href={`/${lang}/emo/${other}`} className="link">
+                {t[TITLES[other]]}
+              </Link>
+            </p>
+          )}
         </div>
+      </Stop>
+      <Stop>
+        <p>{child ? `${t.all}. ${t.openOne}` : t.open}</p>
       </Stop>
       <Stop icon="help" title={t.special}>
         <div className="grid gap-4">

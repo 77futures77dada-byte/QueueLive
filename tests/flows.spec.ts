@@ -193,6 +193,16 @@ test("report: closing the page sends it", async ({ page }) => {
   await expect.poll(async () => (await inserts()).length).toBe(1);
 });
 
+test("report: a reload within the undo time does not lose it", async ({ page }) => {
+  await page.goto("/ru/hospital/perh");
+  await page.getByRole("button", { name: "3–5 часов" }).click();
+  await expect(page.getByText("Спасибо")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible();
+  expect((await inserts()).length).toBeGreaterThan(0);
+  await expect(page.getByText(/^1 отметка/)).toBeVisible();
+});
+
 test("report: works before migration 0011", async ({ page }) => {
   await db({ migrated: false });
   await page.clock.install();

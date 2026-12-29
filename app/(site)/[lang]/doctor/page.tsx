@@ -23,11 +23,11 @@ export default async function DoctorPage({ params }: PageProps<"/[lang]/doctor">
       </Head>
       <Stop icon="list" title={t.dontWait}>
         <div className="panel grid gap-4">
+          <Danger lang={lang} />
           <List items={t.dontWaitItems} />
-          <Link href={`/${lang}/emo`} className="btn">
+          <Link href={`/${lang}/emo`} className="btn btn-line">
             {t.goEmo}
           </Link>
-          <Danger lang={lang} />
         </div>
       </Stop>
       <Stop icon="adult">
