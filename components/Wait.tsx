@@ -86,7 +86,9 @@ export function WaitPanel({
                 {t.waits[staff.wait]}
               </span>
             </p>
-            <p className="text-muted">{t.staff(formatTime(staff.at, lang))}</p>
+            <p className="text-muted">
+              {t.staff(formatTime(staff.at, lang))}, {ago(staff.at, now, lang)}
+            </p>
           </div>
         )}
         {visitors && (

@@ -12,6 +12,8 @@ const SUPABASE = new URL("../supabase/", import.meta.url);
 const sql = (path) => readFileSync(new URL(path, SUPABASE), "utf8");
 const MIGRATION = sql("migrations/0011_safe_reports.sql");
 const ROLLBACK = sql("rollback/0011_safe_reports.sql");
+const NEW_TOKENS = sql("manual/replace_staff_tokens.sql");
+const CHECK = sql("manual/check_before_0011.sql");
 
 const dir = mkdtempSync(join(tmpdir(), "queuelive-pg-"));
 let pg, owner, visitor, second;
@@ -49,6 +51,10 @@ before(async () => {
   await owner.query(`
     create role anon; create role authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
+    create schema extensions;
+    create extension pgcrypto with schema extensions;
+    alter database site set search_path = "$user", public, extensions;
+    set search_path = "$user", public, extensions;
     create publication supabase_realtime;
     create schema storage;
     create table storage.buckets (id text primary key, name text, public boolean,
@@ -134,7 +140,7 @@ test("the time of a report is counted back by the server: 0, 29 and 31 minutes",
   assert.equal(await insert(old), "too_old");
   assert.equal((await stored(old.id)).length, 0);
   // The staff too: an old answer must not replace a newer one.
-  assert.equal(await staff({ p_token: token, p_level: "low", p_age_seconds: 31 * 60 }), "too_old");
+  assert.equal(await staff({ p_token: token, p_wait: "lt1", p_age_seconds: 31 * 60 }), "too_old");
 });
 
 test("a wrong clock or a forger cannot set created_at or received_at", async () => {
@@ -165,9 +171,9 @@ test("somebody else's id is an error, not a success", async () => {
   const row = report();
   await insert(row);
   assert.equal(await insert(report({ id: row.id, location_id: other })), "id_taken");
-  assert.equal(await staff({ p_token: token, p_level: "low", p_id: row.id }), "id_taken");
+  assert.equal(await staff({ p_token: token, p_wait: "lt1", p_id: row.id }), "id_taken");
   const id = randomUUID();
-  assert.ok((await staff({ p_token: token, p_level: "low", p_id: id })) instanceof Date);
+  assert.ok((await staff({ p_token: token, p_wait: "lt1", p_id: id })) instanceof Date);
   assert.equal(await insert(report({ id })), "id_taken");
   assert.equal((await stored()).length, 2);
 });
@@ -177,7 +183,7 @@ test("two requests at the same moment: one row", async () => {
     const row = report();
     const answers = await Promise.all([insert(row, visitor), insert(row, second)]);
     assert.deepEqual(answers.sort(), ["23505 already_saved", "saved"]);
-    const tap = { p_token: token, p_level: "high", p_id: randomUUID() };
+    const tap = { p_token: token, p_wait: "gt5", p_id: randomUUID() };
     const [a, b] = await Promise.all([staff(tap, visitor), staff(tap, second)]);
     assert.equal(+a, +b);
     assert.ok(a instanceof Date);
@@ -210,17 +216,59 @@ test("a visitor: once in 30 minutes for a hospital, whatever age is claimed", as
 });
 
 test("the staff correct themselves at once, and the last tap wins", async () => {
-  await staff({ p_token: token, p_level: "low" });
-  await staff({ p_token: token, p_level: "high", p_age_seconds: 0 });
+  await staff({ p_token: token, p_wait: "lt1" });
+  await staff({ p_token: token, p_wait: "gt5", p_age_seconds: 0 });
   assert.deepEqual((await stored()).map((r) => r.load_level), ["high", "low"]);
   // A tap from five minutes ago that arrives late does not replace the newer one.
-  await staff({ p_token: token, p_level: "medium", p_age_seconds: 300 });
+  await staff({ p_token: token, p_wait: "1to3", p_age_seconds: 300 });
   assert.equal((await stored())[0].load_level, "high");
+});
+
+test("the staff give one of the visitor's four answers", async () => {
+  for (const [wait, level] of [["lt1", "low"], ["1to3", "medium"], ["3to5", "high"], ["gt5", "high"]]) {
+    const id = randomUUID();
+    assert.ok((await staff({ p_token: token, p_wait: wait, p_id: id })) instanceof Date);
+    const [saved] = await stored(id);
+    assert.deepEqual([saved.wait_bucket, saved.load_level, saved.source], [wait, level, "staff"]);
+  }
+  for (const wrong of ["high", "", null]) assert.match(await staff({ p_token: token, p_wait: wrong }), /null value in column "load_level"/);
+  assert.equal((await stored()).length, 4);
+});
+
+test("new staff links: before and after 0011, the old ones stop at once", async () => {
+  const find = async (key) => (await visitor.query("select id from staff_location('perh', $1)", [key])).rows;
+  for (const on of [false, true]) {
+    await migrate(on);
+    const old = token;
+    assert.equal((await find(old))[0].id, perh);
+    const { rows } = await owner.query(NEW_TOKENS);
+    assert.deepEqual(rows.map((r) => r.link.split("/")[2]).sort(), ["ida-tallinna", "laane-tallinna", "lastehaigla", "perh"]);
+    const keys = rows.map((r) => r.link.split("/")[3]);
+    for (const key of keys) assert.match(key, /^[0-9a-f]{64}$/);
+    assert.equal(new Set(keys).size, 4);
+    token = (await owner.query("select token from staff_tokens where location_id = $1", [perh])).rows[0].token;
+    assert.ok(keys.includes(token) && token !== old);
+    assert.equal((await find(old)).length, 0);
+    assert.equal((await find(token))[0].id, perh);
+  }
+  assert.equal(await staff({ p_token: "wrong", p_wait: "lt1" }), "invalid_token");
+  assert.ok((await staff({ p_token: token, p_wait: "lt1" })) instanceof Date);
+});
+
+test("the check before 0011 only reads, shows no token and gives what docs/DB.md expects", async () => {
+  await migrate(false);
+  await owner.query("begin transaction read only");
+  const { rows } = await owner.query(CHECK);
+  await owner.query("commit");
+  const text = rows.map((r) => `${r.what} | ${r.name} | ${r.detail}`).join("\n");
+  assert.ok(!text.includes(token));
+  const docs = readFileSync(new URL("../docs/DB.md", SUPABASE), "utf8").replaceAll("\r\n", "\n");
+  assert.ok(docs.includes(text), text);
 });
 
 test("a visitor cannot pass for the staff", async () => {
   assert.match(await insert(report({ source: "staff" })), /^42501 .*row-level security/);
-  assert.equal(await staff({ p_token: "wrong", p_level: "low" }), "invalid_token");
+  assert.equal(await staff({ p_token: "wrong", p_wait: "lt1" }), "invalid_token");
   await assert.rejects(visitor.query("select * from staff_tokens"), /permission denied/);
   assert.equal((await stored()).length, 0);
 });

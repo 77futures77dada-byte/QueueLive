@@ -4,7 +4,7 @@
 -- Nothing is deleted. Undo: supabase/rollback/0011_safe_reports.sql.
 -- Tested on a real Postgres by tests/migration.test.mjs.
 --
---   1. queue_reports.wait_bucket: the visitor's exact answer. load_level only
+--   1. queue_reports.wait_bucket: the exact answer, one of four. load_level only
 --      has three steps, so "3-5 hours" and "over 5 hours" both land in 'high'.
 --   2. Visitors can no longer insert rows marked source = 'staff'.
 --   3. The phone sends the age of a report in seconds, never a time: its clock may
@@ -13,7 +13,8 @@
 --   4. The same report sent again is stored once: the phone gives it an id.
 --   5. One visitor report per device and hospital in 30 minutes, counted by
 --      received_at. The hospital's staff have no such limit.
---   6. staff_report(): the staff page writes through its token.
+--   6. staff_report(): the staff page writes through its token, with the same four
+--      answers as a visitor.
 
 begin;
 
@@ -90,7 +91,7 @@ create trigger guard_queue_report
 -- 4. staff write through the token --------------------------------------------
 create or replace function public.staff_report(
   p_token text,
-  p_level load_level,
+  p_wait text,
   p_id uuid default gen_random_uuid(),
   p_age_seconds integer default 0
 )
@@ -108,8 +109,13 @@ begin
     raise exception 'invalid_token';
   end if;
   begin
-    insert into queue_reports (id, location_id, load_level, device_id, source, age_seconds)
-    values (p_id, v_location, p_level, 'staff-kiosk:' || v_location, 'staff', p_age_seconds)
+    -- Any other p_wait gives no level, and the column refuses an empty one.
+    insert into queue_reports (id, location_id, load_level, wait_bucket, device_id, source, age_seconds)
+    values (
+      p_id, v_location,
+      (case p_wait when 'lt1' then 'low' when '1to3' then 'medium' when '3to5' then 'high' when 'gt5' then 'high' end)::load_level,
+      p_wait, 'staff-kiosk:' || v_location, 'staff', p_age_seconds
+    )
     returning created_at into v_time;
   exception when unique_violation then
     -- already_saved: answer with the time that is stored.
@@ -119,8 +125,8 @@ begin
 end;
 $$;
 
-revoke all on function public.staff_report(text, load_level, uuid, integer) from public;
-grant execute on function public.staff_report(text, load_level, uuid, integer) to anon, authenticated;
+revoke all on function public.staff_report(text, text, uuid, integer) from public;
+grant execute on function public.staff_report(text, text, uuid, integer) to anon, authenticated;
 
 notify pgrst, 'reload schema';
 

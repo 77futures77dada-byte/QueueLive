@@ -34,7 +34,7 @@ export type StatusReport = Pick<
   "location_id" | "load_level" | "source" | "device_id" | "created_at"
 > & { wait_bucket?: string | null };
 
-function keyOf(report: StatusReport): WaitKey {
+export function keyOf(report: StatusReport): WaitKey {
   const bucket = report.wait_bucket;
   return BUCKETS.find((b) => b === bucket) ?? LEVEL_KEY[report.load_level];
 }

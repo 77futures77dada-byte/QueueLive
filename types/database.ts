@@ -202,7 +202,7 @@ export interface Database {
       staff_report: {
         Args: {
           p_token: string;
-          p_level: "low" | "medium" | "high";
+          p_wait: string;
           p_id?: string;
           p_age_seconds?: number;
         };

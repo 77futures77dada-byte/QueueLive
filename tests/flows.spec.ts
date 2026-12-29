@@ -97,7 +97,7 @@ test("fresh staff report: exact time and the real time badge", async ({ page }) 
     minute: "2-digit",
     timeZone: "Europe/Tallinn",
   });
-  await expect(page.getByText(`Персонал больницы, в ${time}`)).toBeVisible();
+  await expect(page.getByText(`Персонал больницы, в ${time}, 12 мин назад`)).toBeVisible();
   await expect(page.getByText("до 1 часа", { exact: true })).toBeVisible();
   await expect(page.getByText("Реальное время")).toBeVisible();
   await expect(page.getByText(/Обычно 3–6 часов/)).toBeVisible();
@@ -545,7 +545,7 @@ test("staff: one tap is public within two seconds, with the time", async ({ page
   await expect(page.getByText(/Salvestatud kell \d\d[:.]\d\d/)).toBeVisible();
   expect(Date.now() - start).toBeLessThan(2000);
   await expect(button).toHaveAttribute("aria-pressed", "true");
-  expect((await inserts())[0]).toMatchObject({ source: "staff", load_level: "medium" });
+  expect((await inserts())[0]).toMatchObject({ source: "staff", load_level: "medium", wait_bucket: "1to3" });
 
   await page.reload();
   await expect(page.getByText(/Viimati uuendatud kell/)).toBeVisible();
@@ -553,12 +553,34 @@ test("staff: one tap is public within two seconds, with the time", async ({ page
   await expect(page.getByText(/Персонал больницы, в/)).toBeVisible();
 });
 
+test("staff: the visitor's four answers, one tap each, and every word fits", async ({ page }) => {
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`/staff/perh/${TOKEN}`);
+    const answers = page.locator("button[aria-pressed]");
+    await expect(answers).toHaveCount(4);
+    for (const [i, name] of ["Alla 1 tunni", "1–3 tundi", "3–5 tundi", "Üle 5 tunni"].entries()) {
+      await expect(answers.nth(i)).toContainText(name);
+      expect(await answers.nth(i).evaluate((b) => b.scrollWidth - b.clientWidth), `${width} ${name}`).toBeLessThanOrEqual(0);
+      await answers.nth(i).click();
+      await expect(answers.nth(i)).toHaveAttribute("aria-pressed", "true");
+    }
+    await expect(page.getByText(/Salvestatud kell/)).toBeVisible();
+  }
+  const waits = (await inserts()).map((r) => r.wait_bucket);
+  expect(waits).toEqual([1, 2, 3, 4].flatMap(() => ["lt1", "1to3", "3to5", "gt5"]));
+});
+
 test("staff: works before migration 0011", async ({ page }) => {
   await db({ migrated: false });
   await page.goto(`/staff/perh/${TOKEN}`);
-  await page.getByRole("button", { name: /Üle 3 tunni/ }).click();
+  await page.getByRole("button", { name: /3–5 tundi/ }).click();
   await expect(page.getByText(/Salvestatud kell/)).toBeVisible();
   expect((await inserts())[0]).toMatchObject({ source: "staff", load_level: "high" });
+  // Only "over 3 hours" is stored, and after a reload the page does not pretend to know more.
+  await page.reload();
+  await expect(page.getByText(/Inimesed ootavad üle 3 tunni/)).toBeVisible();
+  await expect(page.locator("button[aria-pressed=true]")).toHaveCount(0);
 });
 
 test("staff: a wrong link and a failure are said plainly", async ({ page }) => {
@@ -580,11 +602,11 @@ test("staff: a new tap replaces the last one at once, without a limit", async ({
   await page.goto(`/staff/perh/${TOKEN}`);
   await page.getByRole("button", { name: /Alla 1 tunni/ }).click();
   await expect(page.getByText(/Salvestatud kell/)).toBeVisible();
-  await page.getByRole("button", { name: /Üle 3 tunni/ }).click();
-  await expect(page.getByText(/Üle 3 tunni, just nüüd/)).toBeVisible();
+  await page.getByRole("button", { name: /Üle 5 tunni/ }).click();
+  await expect(page.getByText(/ootavad üle 5 tunni, just nüüd/)).toBeVisible();
   const visitor = await context.newPage();
   await visitor.goto("/ru/hospital/perh");
-  await expect(visitor.getByText("больше 3 часов", { exact: true })).toBeVisible();
+  await expect(visitor.getByText("больше 5 часов", { exact: true })).toBeVisible();
   await expect(visitor.getByText("до 1 часа", { exact: true })).toHaveCount(0);
 });
 
@@ -614,7 +636,7 @@ test("load: 100 taps of the staff, lost requests and lost answers, 100 reports",
   const saved = page.getByText(/Salvestatud kell/);
   const retry = page.getByRole("button", { name: /Повторить/ });
   for (let i = 0; i < 100; i++) {
-    await page.getByRole("button", { name: [/Alla 1 tunni/, /1–3 tundi/, /Üle 3 tunni/][i % 3] }).first().click();
+    await page.getByRole("button", { name: [/Alla 1 tunni/, /1–3 tundi/, /3–5 tundi/, /Üle 5 tunni/][i % 4] }).click();
     for (;;) {
       await expect(saved.or(retry)).toBeVisible();
       if (await saved.isVisible()) break;
@@ -622,8 +644,8 @@ test("load: 100 taps of the staff, lost requests and lost answers, 100 reports",
     }
   }
   expect((await state()).tries).toBeGreaterThan(125);
-  const levels = (await inserts()).map((r) => r.load_level);
-  expect(levels).toEqual(Array.from({ length: 100 }, (_, i) => ["low", "medium", "high"][i % 3]));
+  const answers = (await inserts()).map((r) => r.wait_bucket);
+  expect(answers).toEqual(Array.from({ length: 100 }, (_, i) => ["lt1", "1to3", "3to5", "gt5"][i % 4]));
 });
 
 test("staff: the printed label carries a code", async ({ page }) => {

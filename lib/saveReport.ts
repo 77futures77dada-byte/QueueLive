@@ -15,7 +15,7 @@ export interface NewReport {
   load_level: LoadLevel;
   device_id: string;
   source?: "staff";
-  wait_bucket?: string;
+  wait_bucket: string;
 }
 
 /** The phone's clock may be wrong, but the time between two looks at it is right. */
@@ -76,7 +76,7 @@ export async function saveStaffReport(
   const { data, error } = await supabase
     .rpc("staff_report", {
       p_token: token,
-      p_level: report.load_level,
+      p_wait: report.wait_bucket,
       p_id: report.id,
       p_age_seconds: ageOf(tappedAt),
     })

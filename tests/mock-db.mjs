@@ -100,11 +100,14 @@ createServer(async (req, res) => {
     if (!state.migrated)
       return send(404, { code: "PGRST202", message: "Could not find the function" });
     if (data.p_token !== STAFF_TOKEN) return send(400, { code: "P0001", message: "invalid_token" });
+    const load_level = { lt1: "low", "1to3": "medium", "3to5": "high", gt5: "high" }[data.p_wait];
+    if (!load_level) return send(400, { code: "23502", message: "null value in column load_level" });
     const id = data.p_id ?? crypto.randomUUID();
     const problem = store({
       id,
       location_id: PERH,
-      load_level: data.p_level,
+      load_level,
+      wait_bucket: data.p_wait,
       device_id: "staff",
       source: "staff",
       age_seconds: data.p_age_seconds,

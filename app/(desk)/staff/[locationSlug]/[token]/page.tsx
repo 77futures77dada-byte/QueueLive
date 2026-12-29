@@ -3,12 +3,12 @@
 import { use, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import qrcode from "qrcode-generator";
 import { Gauge, Icon, Logo } from "@/components/Signs";
-import { ago, formatTime } from "@/lib/i18n/live";
+import { ago, formatTime, liveText } from "@/lib/i18n/live";
 import { newId } from "@/lib/deviceId";
 import { saveStaffReport } from "@/lib/saveReport";
-import { FRESH_MINUTES } from "@/lib/status";
+import { BUCKETS, BUCKET_LEVEL, FRESH_MINUTES, gaugeLevel, keyOf, type Bucket, type WaitKey } from "@/lib/status";
 import { supabase } from "@/lib/supabase";
-import type { LoadLevel, StaffLocation } from "@/types/database";
+import type { StaffLocation } from "@/types/database";
 
 /**
  * Reception desk page of one hospital, reached only through
@@ -17,14 +17,11 @@ import type { LoadLevel, StaffLocation } from "@/types/database";
  * latest staff report wins.
  */
 
-const LEVELS: { level: LoadLevel; bars: 1 | 2 | 3; label: string; sub: string }[] = [
-  { level: "low", bars: 1, label: "Alla 1 tunni", sub: "До 1 часа" },
-  { level: "medium", bars: 2, label: "1–3 tundi", sub: "1–3 часа" },
-  { level: "high", bars: 3, label: "Üle 3 tunni", sub: "Больше 3 часов" },
-];
+const et = liveText.et;
 
-type Last = { level: LoadLevel; at: string };
-type Tap = { id: string; level: LoadLevel; at: number };
+/** "gt3" is an answer from before migration 0011: it was not stored more exactly. */
+type Last = { wait: WaitKey; at: string };
+type Tap = { id: string; wait: Bucket; at: number };
 
 function qrSvg(text: string): string {
   const qr = qrcode(0, "M");
@@ -43,7 +40,7 @@ export default function StaffPage({
   const [problem, setProblem] = useState<"token" | "network" | null>(null);
   const [last, setLast] = useState<Last | null>(null);
   const [now, setNow] = useState(0);
-  const [saving, setSaving] = useState<LoadLevel | null>(null);
+  const [saving, setSaving] = useState<Bucket | null>(null);
   /** Not confirmed by the server: "try again" sends this very tap, with its id and its time. */
   const [unsent, setUnsent] = useState<Tap | null>(null);
   const [expired, setExpired] = useState(false);
@@ -74,7 +71,7 @@ export default function StaffPage({
       .gte("created_at", since)
       .order("created_at", { ascending: false })
       .limit(1);
-    if (reports?.[0]) setLast({ level: reports[0].load_level, at: reports[0].created_at });
+    if (reports?.[0]) setLast({ wait: keyOf(reports[0]), at: reports[0].created_at });
     setNow(Date.now());
   }, [locationSlug, token]);
 
@@ -85,22 +82,22 @@ export default function StaffPage({
     return () => clearInterval(timer);
   }, [load]);
 
-  const press = (level: LoadLevel) => void report({ id: newId(), level, at: Date.now() });
+  const press = (wait: Bucket) => void report({ id: newId(), wait, at: Date.now() });
 
   async function report(tap: Tap) {
     if (!location || saving) return;
-    setSaving(tap.level);
+    setSaving(tap.wait);
     setUnsent(null);
     setExpired(false);
     setSaved(false);
     try {
       const { outcome, at } = await saveStaffReport(
         token,
-        { id: tap.id, location_id: location.id, load_level: tap.level },
+        { id: tap.id, location_id: location.id, load_level: BUCKET_LEVEL[tap.wait], wait_bucket: tap.wait },
         tap.at
       );
       if (outcome !== "saved") return setExpired(true);
-      setLast({ level: tap.level, at });
+      setLast({ wait: tap.wait, at });
       setNow(Date.now());
       setSaved(true);
     } catch {
@@ -174,23 +171,23 @@ export default function StaffPage({
         </div>
       </header>
 
-      <div className="grid flex-1 auto-rows-fr gap-3 lg:grid-cols-3">
-        {LEVELS.map(({ level, bars, label, sub }) => {
-          const current = fresh && last.level === level;
+      <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-3">
+        {BUCKETS.map((wait) => {
+          const current = fresh && last.wait === wait;
           return (
             <button
-              key={level}
+              key={wait}
               type="button"
               aria-pressed={current}
               disabled={saving !== null}
-              onClick={() => press(level)}
-              className={`flex min-h-32 flex-col items-center justify-center gap-3 rounded-3xl border-4 p-4 transition-transform active:scale-[0.98] ${
+              onClick={() => press(wait)}
+              className={`flex min-h-32 flex-col items-center justify-center gap-2 rounded-3xl border-4 p-3 sm:gap-3 sm:p-4 max-sm:[&>svg]:h-auto max-sm:[&>svg]:w-18 transition-transform active:scale-[0.98] ${
                 current ? "border-accent bg-tint" : "border-hair bg-surface"
               }`}
             >
-              <Gauge level={bars} width={120} />
-              <span className="text-[clamp(34px,5vw,76px)] leading-none font-extrabold">{label}</span>
-              <span className="text-xl text-muted">{saving === level ? "Salvestan" : sub}</span>
+              <Gauge level={gaugeLevel(wait)} width={120} />
+              <span className="text-[clamp(34px,5vw,76px)] leading-none font-extrabold">{et.buckets[wait]}</span>
+              <span className="text-xl text-muted">{saving === wait ? "Salvestan" : liveText.ru.buckets[wait]}</span>
             </button>
           );
         })}
@@ -202,7 +199,7 @@ export default function StaffPage({
         ) : unsent ? (
           <div className="flex flex-1 flex-wrap items-center justify-between gap-4">
             <p role="alert" className="text-xl font-bold">
-              Saatmata: {LEVELS.find((l) => l.level === unsent.level)?.label} · Не отправлено
+              Saatmata: {et.buckets[unsent.wait]} · Не отправлено
             </p>
             <button type="button" className="btn" onClick={() => void report(unsent)}>
               Proovi uuesti · Повторить
@@ -224,7 +221,7 @@ export default function StaffPage({
                 {saved ? "Salvestatud" : "Viimati uuendatud"} kell {formatTime(last.at, "et")}
               </strong>
               <span className="text-muted">
-                {LEVELS.find((l) => l.level === last.level)?.label}, {ago(last.at, now, "et")}.
+                {et.visitorsWait(et.waits[last.wait])}, {ago(last.at, now, "et")}.
                 Külastajad näevad seda 2 tundi.
               </span>
             </p>
