@@ -155,8 +155,15 @@ export const en: Dictionary = {
   map: {
     title: "Emergency care on the map",
     loading: "Opening the map",
-    list: "The same as a list",
-    fallback: "The map needs internet. Addresses and phones are in the list.",
+    fallback: "The map did not open. It needs internet. Addresses and phones are in the list.",
+    retry: "Try again",
+    all: "All",
+    showAll: "Show all hospitals",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    full: "Full screen",
+    fullOff: "Normal size",
+    usualNote: "Labels show the usual time, not the current one.",
   },
   about: {
     title: "Where this information comes from",

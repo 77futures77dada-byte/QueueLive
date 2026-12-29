@@ -12,7 +12,7 @@ export const MARK_LIMIT_MINUTES = 30;
 const MARKS_KEY = "queuelive_marks";
 const UNSENT_KEY = "queuelive_unsent";
 
-function createStore<T>(initial: T) {
+export function createStore<T>(initial: T) {
   let value = initial;
   const listeners = new Set<() => void>();
   return {

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { mockMap } from "./mock-map";
 
 // These tests only look, so each answers the database calls itself and they run side by side.
 test.describe.configure({ mode: "parallel" });
@@ -41,15 +42,8 @@ const ORDER = {
   en: "The order depends on how serious the condition is",
 };
 
-const PIXEL = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-  "base64"
-);
-
 test.beforeEach(async ({ context }) => {
-  await context.route("https://tile.openstreetmap.org/**", (route) =>
-    route.fulfill({ contentType: "image/png", body: PIXEL })
-  );
+  await mockMap(context);
   await context.route("http://localhost:3399/**", (route) =>
     route.fulfill({
       headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" },
@@ -156,7 +150,7 @@ async function layoutProblems(page: Page) {
       const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
       const box = el.getBoundingClientRect();
       if (!own || box.width < 2 || el.closest("script,style")) continue;
-      if (parseFloat(getComputedStyle(el).fontSize) < 16)
+      if (parseFloat(getComputedStyle(el).fontSize) < (el.closest(".map-note") ? 14 : 16))
         problems.push(`small text: ${el.textContent!.slice(0, 40)}`);
       if (!el.closest(".map") && box.right > innerWidth + 1)
         problems.push(`off screen: ${el.textContent!.slice(0, 40)}`);

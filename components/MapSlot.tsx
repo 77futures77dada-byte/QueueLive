@@ -1,24 +1,38 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type ComponentType } from "react";
 import type { HospitalRow } from "@/lib/links";
 import type { Locale } from "@/lib/locales";
+import { giveUpOnMap, MAP_PATIENCE_MS, retryMap, setMapPhase, useMapScreen } from "@/lib/mapScreen";
+import type MapViewType from "./MapView";
 import { Picture } from "./Signs";
 
-const MapView = dynamic(() => import("./MapView"), { ssr: false });
-
 const WIDE = "(min-width: 1024px)";
-const listen = (type: "online" | "offline", l: () => void) => {
-  window.addEventListener(type, l);
-  return () => window.removeEventListener(type, l);
-};
 
 export interface MapText {
+  title: string;
   loading: string;
   fallback: string;
+  retry: string;
   details: string;
+  all: string;
+  showAll: string;
+  zoomIn: string;
+  zoomOut: string;
+  full: string;
+  fullOff: string;
+  usualNote: string;
+}
+
+/** Text and buttons first: the map code is fetched only when the page is quiet. */
+function whenQuiet(go: () => void): () => void {
+  if ("requestIdleCallback" in window) {
+    const id = window.requestIdleCallback(go, { timeout: 2000 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = setTimeout(go, 300);
+  return () => clearTimeout(id);
 }
 
 /**
@@ -47,44 +61,87 @@ export default function MapSlot({
     () => window.matchMedia(WIDE).matches,
     () => false
   );
-  const online = useSyncExternalStore(
-    (l) => {
-      const off = [listen("online", l), listen("offline", l)];
-      return () => off.forEach((f) => f());
-    },
-    () => navigator.onLine,
-    () => true
-  );
+  const wanted = isMap || (shown && wide);
+  const { phase, attempt } = useMapScreen();
+  const [View, setView] = useState<ComponentType<Parameters<typeof MapViewType>[0]> | null>(null);
 
-  // Text and buttons first: the map code is fetched only when the page is quiet.
-  const [quiet, setQuiet] = useState(false);
   useEffect(() => {
-    const go = () => setQuiet(true);
-    if ("requestIdleCallback" in window) {
-      const id = window.requestIdleCallback(go, { timeout: 3000 });
-      return () => window.cancelIdleCallback(id);
+    if (!wanted) return;
+    setMapPhase(navigator.onLine ? "loading" : "failed");
+    const timer = setTimeout(giveUpOnMap, MAP_PATIENCE_MS);
+    let gone = false;
+    const cancel = whenQuiet(() => {
+      import("./MapView").then((m) => !gone && setView(() => m.default), giveUpOnMap);
+    });
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+      cancel();
+    };
+  }, [wanted, attempt]);
+
+  // A map that is already open stays open: its streets are still true.
+  useEffect(() => {
+    if (!wanted) return;
+    if (phase === "loading") {
+      window.addEventListener("offline", giveUpOnMap);
+      return () => window.removeEventListener("offline", giveUpOnMap);
     }
-    const id = setTimeout(go, 300);
-    return () => clearTimeout(id);
-  }, []);
+    if (phase === "failed") {
+      window.addEventListener("online", retryMap);
+      return () => window.removeEventListener("online", retryMap);
+    }
+  }, [wanted, phase]);
 
   if (!shown) return null;
-  const mount = quiet && online && (isMap || wide);
 
   return (
     <div className={isMap ? "map-slot map-first" : "map-slot side"}>
       <div className="map">
-        {mount ? (
-          <MapView key={lang} lang={lang} rows={rows} focus={slug} isMap={isMap} details={text.details} />
-        ) : online ? (
-          <p className="grid h-full place-items-center p-6 text-center text-muted">{text.loading}</p>
-        ) : (
-          <div className="grid h-full content-center justify-items-center gap-4 p-6 text-center">
-            <Picture name="signpost_mobile" width={320} height={267} className="h-auto max-h-[50%] w-auto" />
-            <p>{text.fallback}</p>
+        {View && wanted && (
+          <View
+            key={`${lang}${attempt}`}
+            lang={lang}
+            rows={rows}
+            focus={slug}
+            isMap={isMap}
+            text={text}
+          />
+        )}
+        {phase !== "ready" && (
+          <div className="map-cover" aria-live="polite">
+            {phase === "loading" ? (
+              <p className="text-muted">{text.loading}</p>
+            ) : (
+              <>
+                <Picture name="signpost_mobile" width={320} height={267} className="h-auto max-h-[50%] w-auto" />
+                <p>{text.fallback}</p>
+                <button type="button" className="btn btn-line" onClick={retryMap}>
+                  {text.retry}
+                </button>
+              </>
+            )}
           </div>
         )}
+        {phase === "ready" && <MapNote text={text} />}
       </div>
+    </div>
+  );
+}
+
+/** What the times on the labels mean, and whose map it is. Never hidden. */
+export function MapNote({ text }: { text: MapText }) {
+  return (
+    <div className="map-note">
+      <span>{text.usualNote}</span>
+      <span>
+        <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">
+          © OpenMapTiles
+        </a>{" "}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+          © OpenStreetMap
+        </a>
+      </span>
     </div>
   );
 }

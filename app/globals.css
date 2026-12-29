@@ -18,7 +18,6 @@
   --wait-mid: #edb72b;
   --wait-high: #a86a00;
   --shadow: 0 1px 2px rgb(20 32 31 / 0.06), 0 6px 20px rgb(20 32 31 / 0.06);
-  --map-filter: grayscale(1) sepia(0.22) hue-rotate(60deg) contrast(0.72) brightness(1.12);
   /* Behind the pictures: at night lighter than a card, or dark shapes sink. */
   --plate: #ffffff;
   --station: 72px;
@@ -41,7 +40,6 @@
     --wait-high: #b57a14;
     --shadow: none;
     --plate: #35504a;
-    --map-filter: invert(1) grayscale(1) sepia(0.6) hue-rotate(118deg) brightness(0.8) contrast(0.85);
     color-scheme: dark;
   }
 }
@@ -572,41 +570,107 @@
   }
 }
 
-/* --- map: outside the layers, because leaflet.css is not in one --------- */
+/* --- map: outside the layers, because maplibre-gl.css is not in one ----- */
 
 .map {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  /* Not "hidden": a focused label outside the edge would scroll the box. */
+  overflow: clip;
   border: 1px solid var(--hair);
   border-radius: 26px;
   background: var(--tint);
 }
-.map .leaflet-container {
-  width: 100%;
-  height: 100%;
-  background: var(--tint);
+.map .maplibregl-map {
+  overflow: clip;
   font: inherit;
 }
-.map .leaflet-tile-pane {
-  filter: var(--map-filter);
+.map .maplibregl-canvas:focus-visible {
+  outline-offset: -4px;
 }
-.map .leaflet-container .leaflet-control-attribution {
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 16px;
+.map-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  background: var(--tint);
+  text-align: center;
 }
-.map .leaflet-container .leaflet-control-attribution a {
-  color: inherit;
-}
-.map .leaflet-container .leaflet-bar a {
-  width: 48px;
-  height: 48px;
-  border-color: var(--hair);
+.map-note {
+  position: absolute;
+  inset: auto auto 0 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  max-width: 100%;
+  padding: 2px 12px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 24px;
-  line-height: 48px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.map-note a {
+  display: inline-block;
+  color: var(--muted);
+}
+.tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+}
+.tools button {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 8px;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.16);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+.way {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.way line {
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 1 12;
+}
+.spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  text-align: left;
+}
+.spot:focus-visible {
+  outline: none;
+}
+.spot:focus-visible .flag {
+  outline: 4px solid var(--accent);
+  outline-offset: 3px;
+}
+.flag-on {
+  z-index: 1;
 }
 .flag {
   position: absolute;
@@ -635,7 +699,7 @@
   color: var(--on-primary);
 }
 /* A dot marks the place, a short leg ties the label to it. */
-.spot::before {
+.place-spot::before {
   content: "";
   position: absolute;
   width: 18px;
@@ -686,6 +750,10 @@
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.2);
 }
 .me {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
   border: 5px solid var(--surface);
   border-radius: 50%;
   background: var(--accent);
@@ -770,9 +838,15 @@
   }
   .map-first {
     order: -1;
-    height: calc(100svh - 236px);
-    min-height: 420px;
-    margin-bottom: 28px;
+    width: auto;
+    max-width: none;
+    height: calc(100dvh - 236px);
+    min-height: 60dvh;
+    margin: -14px -16px 28px;
+  }
+  .map-first .map {
+    border-width: 0 0 1px;
+    border-radius: 0;
   }
   .map-first .map {
     height: 100%;

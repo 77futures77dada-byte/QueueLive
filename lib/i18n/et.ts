@@ -148,8 +148,15 @@ export const et = {
   map: {
     title: "EMOd kaardil",
     loading: "Kaart avaneb",
-    list: "Sama info nimekirjana",
-    fallback: "Kaart vajab internetti. Aadressid ja telefonid on nimekirjas.",
+    fallback: "Kaart ei avanenud. See vajab internetti. Aadressid ja telefonid on nimekirjas.",
+    retry: "Proovi uuesti",
+    all: "Kõik",
+    showAll: "Näita kõiki haiglaid",
+    zoomIn: "Suurenda",
+    zoomOut: "Vähenda",
+    full: "Täisekraan",
+    fullOff: "Tavaline suurus",
+    usualNote: "Siltidel on tavaline aeg, mitte praegune.",
   },
   about: {
     title: "Kust need andmed on",

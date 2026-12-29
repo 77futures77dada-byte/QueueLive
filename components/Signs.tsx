@@ -44,6 +44,8 @@ const PATHS = {
   help: <path d="M12 21V3M12 5H18L21 8L18 11H12M12 12H6L3 15L6 18H12" />,
   speak: <path d="M5 4H19Q21 4 21 6V14Q21 16 19 16H12L7 20V16H5Q3 16 3 14V6Q3 4 5 4ZM8 10h.1M12 10h.1M16 10h.1" />,
   list: <path d="M9 6H20M9 12H20M9 18H20M4 6h.1M4 12h.1M4 18h.1" />,
+  plus: <path d="M12 5V19M5 12H19" />,
+  minus: <path d="M5 12H19" />,
   bag: <path d="M4 8H20L19 20H5ZM8 8V7a4 4 0 0 1 8 0V8" />,
 } as const;
 

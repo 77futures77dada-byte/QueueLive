@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { mockMap } from "./mock-map";
 
 const DB = "http://localhost:3399";
 const TOKEN = "test-token";
@@ -32,17 +33,9 @@ const db = (state: Record<string, unknown> = {}) =>
 const inserts = async (): Promise<Row[]> =>
   (await (await fetch(`${DB}/__test`)).json()).inserts;
 
-const PIXEL = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-  "base64"
-);
-
 test.beforeEach(async ({ context }) => {
   await db();
-  // Tests must not load the public map server.
-  await context.route("https://tile.openstreetmap.org/**", (route) =>
-    route.fulfill({ contentType: "image/png", body: PIXEL })
-  );
+  await mockMap(context);
 });
 
 // --- two taps to an answer ---------------------------------------------------------
@@ -288,9 +281,36 @@ test("map on a computer: beside the choices, travels to the hospital", async ({ 
 });
 
 test("without map tiles the rest works", async ({ page, context }) => {
-  await context.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await mockMap(context, "down");
   await page.goto("/ru/map");
   await expect(page.getByRole("link", { name: /^Маршрут/ })).toHaveCount(4);
+});
+
+test("a map that does not come in 6 seconds offers another try", async ({ page, context }) => {
+  await mockMap(context, "slow");
+  await page.goto("/ru/map");
+  await expect(page.getByText("Карта открывается")).toBeVisible();
+  const again = page.getByRole("button", { name: "Повторить" });
+  await expect(again).toBeVisible({ timeout: 8000 });
+  await mockMap(context);
+  await again.click();
+  await expect(page.getByRole("link", { name: "© OpenStreetMap" })).toBeVisible();
+  await expect(again).toHaveCount(0);
+});
+
+test("on a phone the map code is loaded on the map screen only", async ({ page }) => {
+  const heavy: string[] = [];
+  page.context().on("response", async (response) => {
+    if (!/_next\/static\/.*\.js$/.test(response.url())) return;
+    if ((await response.text().catch(() => "")).includes("maplibregl-canvas")) heavy.push(response.url());
+  });
+  for (const path of ["/ru", "/ru/hospital/perh"]) {
+    await page.goto(path);
+    await page.waitForTimeout(3500);
+    expect(heavy, path).toEqual([]);
+  }
+  await page.goto("/ru/map");
+  await expect.poll(() => heavy.length).toBeGreaterThan(0);
 });
 
 // --- staff ------------------------------------------------------------------------------------
