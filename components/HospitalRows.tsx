@@ -60,9 +60,7 @@ export default function HospitalRows({
   const { coords } = usePosition();
   const stops = useStops(rows);
 
-  const wait = (row: HospitalRow) => (
-    <WaitLine lang={lang} dbId={row.dbId} usual={row.usual} published={row.published} />
-  );
+  const wait = (row: HospitalRow) => <WaitLine lang={lang} row={row} />;
   // To compare hospitals the wait stands above the buttons. "Not published" is nothing to compare.
   const waitFirst = (row: HospitalRow) => actions && row.published;
   const details = (row: HospitalRow) => (

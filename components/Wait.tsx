@@ -2,6 +2,7 @@
 
 import { ago, formatTime, liveText } from "@/lib/i18n/live";
 import { useLive } from "@/lib/live";
+import type { HospitalRow } from "@/lib/links";
 import type { Locale } from "@/lib/locales";
 import { currentWait, gaugeLevel, hospitalStatus, type HospitalStatus } from "@/lib/status";
 import { Gauge, Icon } from "./Signs";
@@ -14,61 +15,37 @@ export function useStatus(dbId: string): { status: HospitalStatus | null; now: n
   };
 }
 
-/** One line for lists: a fresh wait if there is one, else the official usual wait. */
-export function WaitLine({
-  lang,
-  dbId,
-  usual,
-  published,
-}: {
-  lang: Locale;
-  dbId: string;
-  usual: string;
-  published: boolean;
-}) {
+/**
+ * The wait in every list: a fresh one if there is one, else the official usual wait.
+ * The age of the report stands instead of the word "now": a number without an age
+ * looks like a promise.
+ */
+export function WaitLine({ lang, row }: { lang: Locale; row: HospitalRow }) {
   const t = liveText[lang];
-  const { status, now } = useStatus(dbId);
+  const { status, now } = useStatus(row.dbId);
   const wait = currentWait(status);
-
-  if (!status || !wait) {
-    const visitors = status?.visitors;
-    return (
-      <span className="block">
-        {published ? (
-          <span className="wait wait-big">
-            <Icon name="wait" size={28} />
-            <span>
-              {t.usually} <span className="whitespace-nowrap">{usual}</span>
-            </span>
-          </span>
-        ) : (
-          <span className="wait">
-            <Icon name="wait" size={24} />
-            {usual}
-          </span>
-        )}
-        {visitors && (
-          <span className="block text-base text-muted">
-            {t.reports(visitors.count)}, {ago(visitors.lastAt, now, lang)}
-          </span>
-        )}
-      </span>
-    );
-  }
+  const { staff, visitors } = status ?? {};
   return (
     <span className="block">
-      <span className="wait wait-big">
-        <Gauge level={gaugeLevel(wait)} />
-        <span key={wait} className="flip">
-          {t.nowLabel} {t.waits[wait]}
+      <span className={wait || row.published ? "wait wait-big" : "wait"}>
+        {wait ? <Gauge level={gaugeLevel(wait)} /> : <Icon name="wait" size={28} />}
+        {wait ? (
+          <span key={wait} className="flip">
+            {t.visitorsWait(t.waits[wait])}
+          </span>
+        ) : row.published ? (
+          <span>
+            {t.usually} <span className="whitespace-nowrap">{row.usual}</span>
+          </span>
+        ) : (
+          row.usual
+        )}
+      </span>
+      {(staff || visitors) && (
+        <span className="block text-base text-muted">
+          {ago((staff?.at ?? visitors?.lastAt)!, now, lang)}, {staff ? t.byStaff : t.reports(visitors!.count)}
         </span>
-      </span>
-      <span className="block text-base text-muted">
-        {status.staff
-          ? t.staff(formatTime(status.staff.at, lang))
-          : status.visitors &&
-            `${t.reports(status.visitors.count)}, ${ago(status.visitors.lastAt, now, lang)}`}
-      </span>
+      )}
     </span>
   );
 }

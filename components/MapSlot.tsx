@@ -28,7 +28,6 @@ export interface MapText {
   more: string;
   less: string;
   close: string;
-  staff: string;
 }
 
 /** Text and buttons first: the map code is fetched only when the page is quiet. */

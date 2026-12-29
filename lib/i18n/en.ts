@@ -163,7 +163,6 @@ export const en: Dictionary = {
     more: "More",
     less: "Less",
     close: "Close",
-    staff: "hospital staff",
     showAll: "Show all hospitals",
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",

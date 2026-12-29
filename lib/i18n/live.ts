@@ -9,7 +9,7 @@ interface LiveText {
   buckets: Record<Bucket, string>;
   usually: string;
   unpublished: string;
-  nowLabel: string;
+  byStaff: string;
   realtime: string;
   staff: (time: string) => string;
   reports: (n: number) => string;
@@ -55,7 +55,7 @@ export const liveText: Record<Locale, LiveText> = {
     buckets: { lt1: "Alla 1 tunni", "1to3": "1–3 tundi", "3to5": "3–5 tundi", gt5: "Üle 5 tunni" },
     usually: "Tavaliselt",
     unpublished: "aega ei avaldata",
-    nowLabel: "Praegu",
+    byStaff: "haigla personal",
     realtime: "Reaalajas",
     staff: (time) => `Haigla personal, kell ${time}`,
     reports: etReports,
@@ -87,7 +87,7 @@ export const liveText: Record<Locale, LiveText> = {
     buckets: { lt1: "До 1 часа", "1to3": "1–3 часа", "3to5": "3–5 часов", gt5: "Больше 5 часов" },
     usually: "Обычно",
     unpublished: "время не публикуют",
-    nowLabel: "Сейчас",
+    byStaff: "персонал больницы",
     realtime: "Реальное время",
     staff: (time) => `Персонал больницы, в ${time}`,
     reports: ruReports,
@@ -119,7 +119,7 @@ export const liveText: Record<Locale, LiveText> = {
     buckets: { lt1: "Under 1 hour", "1to3": "1–3 hours", "3to5": "3–5 hours", gt5: "Over 5 hours" },
     usually: "Usually",
     unpublished: "time not published",
-    nowLabel: "Now",
+    byStaff: "hospital staff",
     realtime: "Real time",
     staff: (time) => `Hospital staff, at ${time}`,
     reports: enReports,

@@ -124,6 +124,28 @@ test("a report older than two hours is gone", async ({ page }) => {
   await expect(page.getByText("Реальное время")).toHaveCount(0);
 });
 
+for (const [lang, waiting, age, two, usual, now] of [
+  ["et", "Inimesed ootavad 1–3 tundi", "20 min tagasi, haigla personal", "5 min tagasi, 2 märget", "Tavaliselt", /Praegu|Reaalajas/],
+  ["ru", "Люди ждут 1–3 часа", "20 мин назад, персонал больницы", "5 мин назад, 2 отметки", "Обычно", /Сейчас|Реальное время/],
+  ["en", "People are waiting 1–3 hours", "20 min ago, hospital staff", "5 min ago, 2 reports", "Usually", /\bNow\b|Real time/],
+] as const)
+  test(`every list shows the age of a report, never "now" (${lang})`, async ({ page }) => {
+    const lists = async (words: string[]) => {
+      for (const path of ["", "/emo/adult", "/map"]) {
+        await page.goto(`/${lang}${path}`);
+        const list = page.getByRole("listitem").filter({ hasText: "Põhja-Eesti Regionaalhaigla" });
+        for (const text of words) await expect(list, path).toContainText(text);
+        await expect(page.locator("body"), path).not.toContainText(now);
+      }
+    };
+    await db({ rows: [row(20, { source: "staff" })] });
+    await lists([waiting, age]);
+    await db({ rows: [row(5), row(30)] });
+    await lists([waiting, two]);
+    await db({ rows: [row(121, { source: "staff" }), row(125), row(130)] });
+    await lists([usual]);
+  });
+
 test("without the database the site still answers", async ({ page }) => {
   await db({ down: true });
   await page.goto("/ru");

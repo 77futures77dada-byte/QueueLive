@@ -156,7 +156,6 @@ export const et = {
     more: "Rohkem infot",
     less: "Näita vähem",
     close: "Sulge",
-    staff: "haigla personal",
     showAll: "Näita kõiki haiglaid",
     zoomIn: "Suurenda",
     zoomOut: "Vähenda",

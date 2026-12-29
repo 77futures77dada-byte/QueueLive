@@ -2,42 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { ago, formatKm, liveText } from "@/lib/i18n/live";
+import { formatKm, liveText } from "@/lib/i18n/live";
 import { routeHref, telHref, type HospitalRow } from "@/lib/links";
 import type { Locale } from "@/lib/locales";
 import { retryMap, setMapFull, useMapScreen } from "@/lib/mapScreen";
 import { closeHospital, selectHospital, useSelectedHospitalId } from "@/lib/selected";
-import { currentWait, gaugeLevel } from "@/lib/status";
 import { Locate, useStops } from "./HospitalRows";
 import { MapNote, type MapText } from "./MapSlot";
-import { Gauge, Icon } from "./Signs";
-import { useStatus } from "./Wait";
+import { Icon } from "./Signs";
+import { WaitLine } from "./Wait";
 
 export type PanelHospital = HospitalRow & { usualLong: string; entrance: string };
-
-/** The wait with its age instead of the word "now": a number without an age looks like a promise. */
-function PanelWait({ lang, row, text }: { lang: Locale; row: HospitalRow; text: MapText }) {
-  const t = liveText[lang];
-  const { status, now } = useStatus(row.dbId);
-  const wait = currentWait(status);
-  const { staff, visitors } = status ?? {};
-  return (
-    <span className="block">
-      <span className={wait || row.published ? "wait wait-big" : "wait"}>
-        {wait ? <Gauge level={gaugeLevel(wait)} /> : <Icon name="wait" size={28} />}
-        <span>
-          {wait ? t.visitorsWait(t.waits[wait]) : row.published ? `${t.usually} ${row.usual}` : row.usual}
-        </span>
-      </span>
-      {(staff || visitors) && (
-        <span className="block text-base text-muted">
-          {ago((staff?.at ?? visitors?.lastAt)!, now, lang)},{" "}
-          {staff ? text.staff : t.reports(visitors!.count)}
-        </span>
-      )}
-    </span>
-  );
-}
 
 /**
  * One panel for the list and for every hospital. It is not a dialog: the map
@@ -202,7 +177,7 @@ export default function MapPanel({
 
         {hospital ? (
           <>
-            <PanelWait lang={lang} row={hospital} text={text} />
+            <WaitLine lang={lang} row={hospital} />
             <div className="sheet-do">
               <a
                 href={routeHref(hospital)}
@@ -250,7 +225,7 @@ export default function MapPanel({
                   <button type="button" onClick={() => selectHospital(row.slug)}>
                     <strong>{row.name}</strong>
                     <span>{row.ages}</span>
-                    <PanelWait lang={lang} row={row} text={text} />
+                    <WaitLine lang={lang} row={row} />
                   </button>
                   <p>
                     {row.address}

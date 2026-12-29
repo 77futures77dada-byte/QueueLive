@@ -162,7 +162,6 @@ export const ru: Dictionary = {
     more: "Подробнее",
     less: "Свернуть",
     close: "Закрыть",
-    staff: "персонал больницы",
     showAll: "Показать все больницы",
     zoomIn: "Приблизить",
     zoomOut: "Отдалить",
