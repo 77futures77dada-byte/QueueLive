@@ -1,0 +1,348 @@
+import { expect, test } from "@playwright/test";
+
+const DB = "http://localhost:3399";
+const TOKEN = "test-token";
+const PERH = "9ccc33a0-4fe4-477b-855c-0d46c2b9bd47";
+const ORDER = {
+  et: "Vastuvõtu järjekorra määrab seisundi raskus",
+  ru: "Порядок приёма определяет тяжесть состояния",
+  en: "The order depends on how serious the condition is",
+};
+
+interface Row {
+  location_id: string;
+  load_level: "low" | "medium" | "high";
+  source: "public" | "staff";
+  device_id: string;
+  created_at: string;
+  wait_bucket?: string;
+}
+
+const row = (minutesAgo: number, over: Partial<Row> = {}): Row => ({
+  location_id: PERH,
+  load_level: "medium",
+  source: "public",
+  device_id: `d${minutesAgo}`,
+  created_at: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+  ...over,
+});
+
+const db = (state: Record<string, unknown> = {}) =>
+  fetch(`${DB}/__test`, { method: "POST", body: JSON.stringify(state) });
+const inserts = async (): Promise<Row[]> =>
+  (await (await fetch(`${DB}/__test`)).json()).inserts;
+
+const PIXEL = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64"
+);
+
+test.beforeEach(async ({ context }) => {
+  await db();
+  // Tests must not load the public map server.
+  await context.route("https://tile.openstreetmap.org/**", (route) =>
+    route.fulfill({ contentType: "image/png", body: PIXEL })
+  );
+});
+
+// --- two taps to an answer ---------------------------------------------------------
+
+test("life in danger: one tap, then call", async ({ page }) => {
+  await page.goto("/ru");
+  await page.getByRole("link", { name: /Угроза жизни/ }).click();
+  await expect(page.getByRole("heading", { name: "Звоните 112" })).toBeVisible();
+  await expect(page.locator("a.sos-big")).toBeInViewport({ ratio: 1 });
+});
+
+test("not sure: one tap to 1220 with languages and hours", async ({ page }) => {
+  await page.goto("/ru");
+  await page.getByRole("link", { name: /Не уверен/ }).click();
+  await expect(page.getByRole("link", { name: "Позвонить 1220" })).toHaveAttribute("href", "tel:1220");
+  await expect(page.getByText("каждый день 9–17")).toBeVisible();
+});
+
+test("can wait: one tap to the family doctor, with the way back to emergency care", async ({
+  page,
+}) => {
+  await page.goto("/ru");
+  await page.getByRole("link", { name: /подождать до утра/ }).click();
+  await expect(page.getByRole("link", { name: /Найти телефон/ })).toHaveAttribute(
+    "href",
+    /medre\.tehik\.ee/
+  );
+  await expect(page.getByRole("link", { name: "Выбрать EMO" })).toBeVisible();
+});
+
+for (const [who, first, count] of [
+  ["Ребёнку", "Tallinna Lastehaigla", 1],
+  ["Взрослому", "Põhja-Eesti Regionaalhaigla", 3],
+  ["Подростку", "Põhja-Eesti Regionaalhaigla", 5],
+] as const) {
+  test(`injury or pain, ${who}: two taps to a route`, async ({ page }) => {
+    await page.goto("/ru");
+    await page.getByRole("link", { name: /Травма или сильная боль/ }).click();
+    await page.getByRole("link", { name: new RegExp(`^.*${who}`) }).click();
+    const routes = page.getByRole("link", { name: /^Маршрут/ });
+    await expect(routes).toHaveCount(count);
+    await expect(routes.first()).toHaveAccessibleName(`Маршрут: ${first}`);
+    await expect(routes.first()).toBeInViewport();
+  });
+}
+
+// --- waiting times -------------------------------------------------------------------
+
+test("no reports: the official usual wait with a link", async ({ page }) => {
+  await page.goto("/ru/hospital/perh");
+  await expect(page.getByText("За последние 2 часа отметок нет.")).toBeVisible();
+  await expect(page.getByText(/Обычно 3–6 часов/)).toBeVisible();
+  await expect(page.locator('main a[href*="regionaalhaigla.ee"]').first()).toBeVisible();
+  await expect(page.getByText("Реальное время")).toHaveCount(0);
+});
+
+test("fresh staff report: exact time and the real time badge", async ({ page }) => {
+  const staff = row(12, { source: "staff", load_level: "low" });
+  await db({ rows: [staff] });
+  await page.goto("/ru/hospital/perh");
+  const time = new Date(staff.created_at).toLocaleTimeString("ru-RU", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Tallinn",
+  });
+  await expect(page.getByText(`Персонал больницы, в ${time}`)).toBeVisible();
+  await expect(page.getByText("до 1 часа", { exact: true })).toBeVisible();
+  await expect(page.getByText("Реальное время")).toBeVisible();
+  await expect(page.getByText(/Обычно 3–6 часов/)).toBeVisible();
+});
+
+test("two visitors change the status, one does not", async ({ page }) => {
+  await db({ rows: [row(5)] });
+  await page.goto("/ru/hospital/perh");
+  await expect(page.getByText("1 отметка, 5 мин назад")).toBeVisible();
+  await expect(page.getByText("Одна отметка не меняет статус больницы.")).toBeVisible();
+  await expect(page.getByText("Реальное время")).toHaveCount(0);
+
+  await db({ rows: [row(5), row(20)] });
+  await page.reload();
+  await expect(page.getByText("2 отметки, 5 мин назад")).toBeVisible();
+  await expect(page.getByText("Люди ждут 1–3 часа")).toBeVisible();
+  await expect(page.getByText("Реальное время")).toBeVisible();
+});
+
+test("a report older than two hours is gone", async ({ page }) => {
+  await db({ rows: [row(125, { source: "staff" }), row(130), row(140)] });
+  await page.goto("/ru/hospital/perh");
+  await expect(page.getByText("За последние 2 часа отметок нет.")).toBeVisible();
+  await expect(page.getByText("Реальное время")).toHaveCount(0);
+});
+
+test("without the database the site still answers", async ({ page }) => {
+  await db({ down: true });
+  await page.goto("/ru");
+  await expect(page.getByText("3–6 часов")).toBeVisible();
+  await page.goto("/ru/hospital/perh");
+  await expect(page.getByText(/Обычно 3–6 часов/)).toBeVisible();
+  await expect(page.getByText("Реальное время")).toHaveCount(0);
+});
+
+// --- one-tap report --------------------------------------------------------------------
+
+test("report: one tap, thanks, sent after the undo time, then limited", async ({ page }) => {
+  await page.goto("/ru/hospital/perh");
+  await page.getByRole("button", { name: "3–5 часов" }).click();
+  await expect(page.getByText("Спасибо")).toBeVisible();
+  expect(await inserts()).toHaveLength(0);
+  await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible({ timeout: 12_000 });
+  const [sent] = await inserts();
+  expect(sent).toMatchObject({ location_id: PERH, load_level: "high", wait_bucket: "3to5" });
+  expect(sent.source).toBe("public");
+  await expect(page.getByText(/^1 отметка/)).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: "До 1 часа" }).click();
+  await expect(page.getByText(/Снова можно через 30 минут/)).toBeVisible();
+  expect(await inserts()).toHaveLength(1);
+
+  // The limit is per hospital.
+  await page.goto("/ru/hospital/ida-tallinna");
+  await page.getByRole("button", { name: "До 1 часа" }).click();
+  await expect(page.getByText("Спасибо")).toBeVisible();
+});
+
+test("report: undo sends nothing and allows another answer", async ({ page }) => {
+  await page.goto("/ru/hospital/perh");
+  await page.getByRole("button", { name: "До 1 часа" }).click();
+  await page.getByRole("button", { name: "Отменить" }).click();
+  await expect(page.getByRole("button", { name: "До 1 часа" })).toBeVisible();
+  await page.waitForTimeout(9_000);
+  expect(await inserts()).toHaveLength(0);
+});
+
+test("report: closing the page sends it", async ({ page }) => {
+  await page.goto("/ru/hospital/perh");
+  await expect(page.getByText("За последние 2 часа отметок нет.")).toBeVisible();
+  await page.getByRole("button", { name: "Больше 5 часов" }).click();
+  await expect(page.getByText("Спасибо")).toBeVisible();
+  await page.close();
+  await expect.poll(async () => (await inserts()).length).toBe(1);
+});
+
+test("report: works before migration 0011", async ({ page }) => {
+  await db({ migrated: false });
+  await page.goto("/ru/hospital/perh");
+  await page.getByRole("button", { name: "Больше 5 часов" }).click();
+  await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible({ timeout: 12_000 });
+  const [sent] = await inserts();
+  expect(sent.load_level).toBe("high");
+  expect(sent).not.toHaveProperty("wait_bucket");
+});
+
+test("report: the server's limit and a lost connection are said plainly", async ({ page }) => {
+  await db({ rateLimited: true });
+  await page.goto("/ru/hospital/perh");
+  await page.getByRole("button", { name: "1–3 часа" }).click();
+  await expect(page.getByText(/Снова можно через 30 минут/)).toBeVisible({ timeout: 12_000 });
+
+  await db({ down: true });
+  await page.goto("/ru/hospital/lastehaigla");
+  await page.getByRole("button", { name: "1–3 часа" }).click();
+  await expect(page.getByText(/Отметка не отправилась/)).toBeVisible({ timeout: 20_000 });
+  await db();
+  await page.getByRole("button", { name: "Ещё раз" }).click();
+  await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible({ timeout: 12_000 });
+});
+
+// --- distance and map ---------------------------------------------------------------------
+
+test("distance: only after a tap, nearest first", async ({ page, context }) => {
+  await page.goto("/ru");
+  await expect(page.getByText(/км по прямой/)).toHaveCount(0);
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 59.431, longitude: 24.692 });
+  await page.getByRole("button", { name: "Показать расстояние" }).click();
+  await expect(page.getByText(/км по прямой/)).toHaveCount(4);
+  await expect(page.locator("a.place strong").first()).toHaveText("Lääne-Tallinna Keskhaigla");
+});
+
+test("map on a phone: labels with times, a tap opens the route", async ({ page }) => {
+  await db({ rows: [row(5, { source: "staff" })] });
+  await page.goto("/ru/map");
+  await expect(page.locator(".flag")).toHaveCount(4);
+  await expect(page.locator(".flag", { hasText: "Regionaalhaigla" })).toContainText("Сейчас: 1–3 часа");
+  await page.locator(".flag", { hasText: "Ida-Tallinna" }).click();
+  const card = page.locator(".map-card");
+  await expect(card.getByRole("link", { name: "Маршрут" })).toBeVisible();
+  await expect(card).toContainText(ORDER.ru);
+});
+
+test("map on a computer: beside the choices, travels to the hospital", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/ru");
+  await page.locator(".flag", { hasText: "Lastehaigla" }).click();
+  await expect(page).toHaveURL("/ru/hospital/lastehaigla");
+  await expect(page.locator(".flag-on")).toContainText("Lastehaigla");
+});
+
+test("without map tiles the rest works", async ({ page, context }) => {
+  await context.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.goto("/ru/map");
+  await expect(page.getByRole("link", { name: /^Маршрут/ })).toHaveCount(4);
+});
+
+// --- staff ------------------------------------------------------------------------------------
+
+test("staff: one tap is public within two seconds, with the time", async ({ page }) => {
+  await page.goto(`/staff/perh/${TOKEN}`);
+  await expect(page.getByText("Viimase 2 tunni kohta märget ei ole")).toBeVisible();
+  const button = page.getByRole("button", { name: /1–3 tundi/ });
+  expect((await button.boundingBox())!.height).toBeGreaterThan(120);
+  const start = Date.now();
+  await button.click();
+  await expect(page.getByText(/Salvestatud kell \d\d[:.]\d\d/)).toBeVisible();
+  expect(Date.now() - start).toBeLessThan(2000);
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  expect((await inserts())[0]).toMatchObject({ source: "staff", load_level: "medium" });
+
+  await page.reload();
+  await expect(page.getByText(/Viimati uuendatud kell/)).toBeVisible();
+  await page.goto("/ru/hospital/perh");
+  await expect(page.getByText(/Персонал больницы, в/)).toBeVisible();
+});
+
+test("staff: works before migration 0011", async ({ page }) => {
+  await db({ migrated: false });
+  await page.goto(`/staff/perh/${TOKEN}`);
+  await page.getByRole("button", { name: /Üle 3 tunni/ }).click();
+  await expect(page.getByText(/Salvestatud kell/)).toBeVisible();
+  expect((await inserts())[0]).toMatchObject({ source: "staff", load_level: "high" });
+});
+
+test("staff: a wrong link and a failure are said plainly", async ({ page }) => {
+  await page.goto("/staff/perh/wrong");
+  await expect(page.getByText("Link ei kehti")).toBeVisible();
+  await page.goto(`/staff/perh/${TOKEN}`);
+  await expect(page.getByRole("button", { name: /Alla 1 tunni/ })).toBeVisible();
+  await db({ down: true });
+  await page.getByRole("button", { name: /Alla 1 tunni/ }).click();
+  await expect(page.getByText(/Ei salvestunud/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/Salvestatud kell/)).toHaveCount(0);
+});
+
+test("staff: the printed label carries a code", async ({ page }) => {
+  await page.goto(`/staff/perh/${TOKEN}`);
+  await page.getByRole("button", { name: "Prindi silt lauale" }).click();
+  await expect(page.locator("main svg").first()).toBeVisible();
+});
+
+// --- offline, sizes, access ----------------------------------------------------------------------
+
+test("offline: phones, addresses and pages never opened before", async ({ page, context }) => {
+  await page.goto("/ru");
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const cache = await caches.open("queue-live-1");
+          return (await cache.match("/ru/about")) !== undefined;
+        }),
+      { timeout: 20_000 }
+    )
+    .toBe(true);
+  await context.setOffline(true);
+  await page.goto("/ru/hospital/lastehaigla");
+  await expect(page.locator('main a[href="tel:+3726977146"]')).toBeVisible();
+  await expect(page.getByText(/Tervise 28/)).toBeVisible();
+  await page.goto("/ru");
+  await page.getByRole("link", { name: /Угроза жизни/ }).click();
+  await expect(page.getByRole("heading", { name: "Звоните 112" })).toBeVisible();
+});
+
+test("keyboard: from the question to a route without a mouse", async ({ page }) => {
+  await page.goto("/ru");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Сразу к содержанию" })).toBeFocused();
+  await page.getByRole("link", { name: /Травма или сильная боль/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/ru/emo");
+  await page.getByRole("link", { name: /Ребёнку/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("link", { name: "Маршрут: Tallinna Lastehaigla" })).toBeVisible();
+});
+
+test("reduced motion: nothing moves", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/ru");
+  await page.getByRole("link", { name: /Угроза жизни/ }).click();
+  await expect(page.getByRole("heading", { name: "Звоните 112" })).toBeVisible();
+  const running = await page.evaluate(
+    () => document.getAnimations().filter((a) => Number(a.effect?.getTiming().duration) > 0).length
+  );
+  expect(running).toBe(0);
+});
+
+test("the hospital's page has no invented logos or numbers, and says it is a prototype", async ({
+  page,
+}) => {
+  await page.goto("/haiglale");
+  await expect(page.getByText("Piloot on haiglale tasuta.")).toBeVisible();
+  await expect(page.getByText(/Ükski haigla ei ole seda veel heaks kiitnud/)).toBeVisible();
+});

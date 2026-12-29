@@ -83,6 +83,8 @@ export interface Database {
           people_count: number | null;
           device_id: string;
           source: "public" | "staff";
+          /** Added by migration 0011: absent until it is applied. */
+          wait_bucket?: string | null;
           created_at: string;
         };
         Insert: {
@@ -93,6 +95,7 @@ export interface Database {
           people_count?: number | null;
           device_id: string;
           source?: "public" | "staff";
+          wait_bucket?: string | null;
           created_at?: string;
         };
         Update: {
@@ -103,6 +106,7 @@ export interface Database {
           people_count?: number | null;
           device_id?: string;
           source?: "public" | "staff";
+          wait_bucket?: string | null;
           created_at?: string;
         };
         Relationships: [
@@ -191,6 +195,11 @@ export interface Database {
     };
     Views: Record<never, never>;
     Functions: {
+      /** Added by migration 0011. */
+      staff_report: {
+        Args: { p_token: string; p_level: "low" | "medium" | "high" };
+        Returns: string;
+      };
       staff_location: {
         Args: { p_slug: string; p_token: string };
         Returns: {

@@ -1,14 +1,10 @@
-import { ru } from "./ru";
-import { et } from "./et";
 import { en } from "./en";
+import { et } from "./et";
+import { ru } from "./ru";
+import type { Locale } from "../locales";
 
-export const dictionaries = { et, ru, en };
-export type Locale = keyof typeof dictionaries;
+export { isLocale, LOCALES, type Locale, type Localized } from "../locales";
+
 export type Dictionary = typeof et;
 
-export const LOCALES: Locale[] = ["et", "ru", "en"];
-
-// Backwards-compatible default export for any leftover static imports —
-// prefer `useLocale()` from "@/lib/i18n/LocaleContext" in components.
-// Default is Estonian, same as the first-visit interface language.
-export const t = et;
+export const dictionaries: Record<Locale, Dictionary> = { et, ru, en };

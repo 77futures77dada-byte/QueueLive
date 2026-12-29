@@ -1,163 +1,171 @@
-function pluralPeople(count: number): string {
-  return count === 1 ? "person" : "people";
-}
+import type { Dictionary } from ".";
 
-export const en = {
-  appTitle: "Health Queue",
-  appTagline: "Live wait times at ERs and clinics",
-
-  locationType: {
-    hospital: "Hospital / ER",
-    clinic: "Clinic",
-    mfc: "Service office",
-    post: "Post office",
+export const en: Dictionary = {
+  brand: "Tallinn Emergency Guide",
+  title: "Where do I go now? Emergency care in Tallinn",
+  description:
+    "Where to get help in Tallinn when you feel unwell: 112, emergency departments, the 1220 advice line or a family doctor.",
+  skip: "Skip to content",
+  language: "Language",
+  back: "Back",
+  nav: { label: "Main menu", help: "Help", map: "Map" },
+  call: "Call",
+  callNow: "Call 112",
+  route: "Directions",
+  source: "Source",
+  checked: "checked 29 Dec 2026",
+  proto: "Prototype. Not reviewed by a doctor.",
+  home: {
+    question: "Where do I go now?",
+    choose: "Choose what fits",
+    hospitals: "Emergency care in Tallinn (EMO)",
   },
-
-  status: {
-    low: "Short wait",
-    medium: "There's a queue",
-    high: "Long wait",
-    stale: "No fresh data",
-    "no-data": "No reports yet",
+  choices: {
+    life: { title: "Life in danger", sub: "Call 112 right away" },
+    emo: { title: "Injury or severe pain", sub: "Or suddenly unwell: where to go" },
+    unsure: { title: "Not sure what to do", sub: "Advice by phone, 1220" },
+    wait: { title: "It can wait until morning", sub: "Family doctor and how to reach one" },
   },
-
-  // Rough, honest translation of a load level into a headline minute
-  // estimate for the map pill / list cards — not a measured wait time
-  // (nothing in the app collects one), so deliberately round numbers with
-  // a "~" rather than false precision like "37 min".
-  estimate: {
-    label: (minutes: number) => `~${minutes} min`,
-    none: "—",
+  life: {
+    title: "Call 112",
+    free: "The call is free. It works even without a SIM card.",
+    doubt: "In doubt? Call anyway. The dispatcher will assess what is happening.",
+    signsTitle: "Call right away if you see even one sign",
+    signs: [
+      "Not breathing, choking or breathing with great difficulty",
+      "Lost consciousness or is confused",
+      "Squeezing in the chest, pale face, very fast pulse",
+      "Speech suddenly gone or the body will not move",
+      "A seizure lasts several minutes and the person does not come round",
+      "Heavy bleeding that will not stop",
+      "Allergy: hard to breathe or swallow, swollen tongue",
+      "An object is stuck in the throat or was swallowed and will not come out",
+      "Severe pain in the head, chest or belly, and medicine does not help",
+      "After an injury cannot stand up or move an arm or leg",
+      "A burn with large blisters, or feeling unwell after a burn",
+      "Poisoning: great weakness, pale skin, seizures, poor vision",
+      "Sudden great weakness, almost fainting",
+    ],
+    notListed: "The sign is not listed but you are scared? Call 112 too.",
+    sayTitle: "What to say",
+    say: [
+      "What happened",
+      "The exact address or place",
+      "Answer the questions and do not hang up first",
+    ],
   },
-
-  // Freshness of the last report, independent of the load level itself —
-  // see lib/aggregateStatus.ts's Confidence type.
-  confidence: {
-    mediumNote: "Might be slightly outdated",
-    lowNote: "Could have changed",
+  who: {
+    title: "Who needs help?",
+    adult: { title: "An adult", sub: "18 and older" },
+    child: { title: "A child", sub: "0–15 years" },
+    teen: { title: "A teenager", sub: "16–17 years" },
+    lifeFirst: "Could it be life-threatening? Check the signs",
   },
-
-  // Short glanceable labels for the map badge — the full words above are
-  // too wide to fit in a pill marker.
-  statusShort: {
-    low: "short",
-    medium: "some",
-    high: "long",
-    stale: "?",
-    "no-data": "—",
+  answer: {
+    adultTitle: "These departments take adults",
+    childTitle: "Take the child to Tallinna Lastehaigla",
+    teenTitle: "16–17 years: choose by reason",
+    open: "All are open day and night.",
+    openOne: "Open day and night.",
+    trauma: "Injury",
+    illness: "Illness or pain",
+    all: "Injury, illness or pain",
+    illnessNote:
+      "For an injury choose Regionaalhaigla or Ida-Tallinna Keskhaigla: the trauma doctor is there.",
+    details: "About the hospital",
+    special: "Eyes, ears, pregnancy, poisoning",
+    specialItems: [
+      "Eye injury or sudden loss of sight: Ida-Tallinna Keskhaigla, Ravi 18, any age.",
+      "Ear, nose, throat: Regionaalhaigla. Children: Tallinna Lastehaigla.",
+      "Bleeding or severe pain in pregnancy: women's clinic of Ida-Tallinna Keskhaigla, Ravi 18, building B.",
+      "Possible poisoning: 16662, day and night. If the person feels unwell, call 112.",
+    ],
+    emoTitle: "When to go to an emergency department",
+    adultSigns: [
+      "Sudden severe pain, or medicine does not help",
+      "Fresh injury: strong swelling, changed shape, hard to move",
+      "Wound, burn, broken bone or animal bite",
+      "Bleeding does not stop",
+      "Fever above 38.5 °C and medicine does not bring it down",
+      "Great weakness",
+    ],
+    childSigns: [
+      "Baby under 3 months with a fever above 38 °C",
+      "Fever above 38.5 °C and medicine does not bring it down",
+      "The child is very drowsy or weak",
+      "Unbearable belly pain, or belly pain with blood in the stool",
+      "Fresh injury: strong swelling, changed shape, hard to move",
+      "Wound, burn or animal bite",
+      "First ever seizure",
+    ],
+    signsDoubt: "This is not a full list. In doubt? Call 1220 or 112.",
   },
-
-  report: {
-    prompt: "What's the queue like right now?",
-    submit: "Submit",
-    submitting: "Submitting…",
-    success: "Thanks! You just helped the next people in line.",
-    updatedAgo: (minutes: number) => `Updated ${minutes} min ago`,
-    neverReported: "Be the first to check in",
-    staffConfirmed: "Confirmed by staff",
-    // Framed as attributed, self-reported data ("reported"), not as fact —
-    // this count is what backs the displayed status, so it stays visible
-    // next to it rather than being a click-to-reveal detail.
-    reportsCountLastHour: (count: number) =>
-      count < 3
-        ? "not much data"
-        : `${count} ${pluralPeople(count)} reported in the last hour`,
+  unsure: {
+    title: "Call 1220",
+    what: "A doctor or nurse tells you what to do: go to an emergency department, wait for your family doctor or treat it at home.",
+    hoursTitle: "Languages and hours",
+    hours: [
+      { lang: "English", time: "every day 9:00–17:00" },
+      { lang: "Estonian", time: "day and night" },
+      { lang: "Russian", time: "day and night" },
+    ],
+    abroad: "From abroad",
+    price: "Costs the same as a normal call.",
+    night:
+      "No English at night. If you are worried, go to an emergency department or call 112.",
+    worse: "Getting worse or scared? Do not wait, call 112.",
   },
-
-  geoCheck: {
-    denied: "Couldn't get your location. Allow access and try again.",
-    unavailable: "Geolocation isn't available in this browser.",
-    tooFar: (distanceM: number) =>
-      `You're too far from this location (${Math.round(distanceM)} m). Check-ins only work near the facility.`,
-    checking: "Checking your location…",
+  doctor: {
+    title: "Call your family doctor in the morning",
+    lead: "If your doctor does not answer, call 1220. English is spoken every day 9:00–17:00.",
+    find: "Find your doctor's phone number",
+    findNote: "Opens the national list of family doctors",
+    tonight: "At night 1220 answers in Estonian and Russian",
+    duty: "Cannot get to your own doctor? Tallinn has an on-call family doctor at Confido Tervisekeskus.",
+    dutyLink: "About the on-call doctor",
+    dontWait: "Do not wait until morning if",
+    dontWaitItems: [
+      "the pain is severe and medicine does not help",
+      "fever is above 38.5 °C and medicine does not bring it down",
+      "a baby under 3 months has a fever above 38 °C",
+      "the injured part is very swollen or changed shape",
+      "bleeding does not stop",
+      "there is great weakness",
+    ],
+    goEmo: "Choose an emergency department",
+    breath:
+      "Hard to breathe, squeezing in the chest, losing consciousness? Call 112 right away.",
   },
-
-  rateLimit: {
-    tooSoon: "You already checked in here recently. Try again later.",
+  hospital: {
+    takes: "Who it takes",
+    notHere: "Not available here",
+    waitTitle: "How long people wait",
+    order: "The order depends on how serious the condition is.",
+    entrance: "Entrance",
+    bring: "Bring with you",
+    after: "What happens after you register",
+    parking: "Parking",
+    transport: "Public transport",
+    worse: "Feeling worse while waiting? Tell the staff right away.",
+    allSources: "Sources",
   },
-
-  sidebar: {
-    searchPlaceholder: "Search by name",
-    sortByStatus: "By status",
-    sortByDistance: "By distance",
-    distanceUnavailable: "Couldn't get your location to sort by distance.",
-    noResults: "Nothing found",
-    showDepartments: "Show departments",
-    mapTab: "Map",
-    listTab: "List",
+  map: {
+    title: "Emergency care on the map",
+    loading: "Opening the map",
+    list: "The same as a list",
+    fallback: "The map needs internet. Addresses and phones are in the list.",
   },
-
-  notes: {
-    placeholder: "Comment (optional)",
-    attachPhoto: "Attach photo",
-    photoAttached: "Photo attached",
-    removePhoto: "Remove",
-    recent: "Recent notes",
-    empty: "No notes yet",
-    minutesAgo: (minutes: number) => `${minutes} min ago`,
-    addNoteLabel: "Leave a note",
+  about: {
+    title: "Where this information comes from",
+    items: [
+      "This is a prototype. A doctor has not reviewed the texts.",
+      "The site does not diagnose and does not judge how serious a condition is.",
+      "Addresses, phones, age limits and usual waiting times come from official hospital and state websites. Each hospital has a link and a date.",
+      "Reports from people only add to this. One report does not change a hospital's status.",
+      "Your choice and location stay on your phone. We do not ask about your health.",
+      "If you report a waiting time, we store the hospital, the time, your answer and a random device number.",
+    ],
+    sources: "General sources",
   },
-
-  theme: {
-    system: "System theme",
-    light: "Light theme",
-    dark: "Dark theme",
-    label: (current: string, next: string) => `${current}. Tap to switch to ${next.toLowerCase()}.`,
-  },
-
-  location: {
-    getDirections: "Get directions",
-    call: "Call",
-    close: "Close",
-    sectionStatus: "Status",
-    sectionDepartments: "Departments",
-    sectionNotes: "Notes",
-    trend: "Reports over the last 6 hours",
-  },
-
-  confirmation: {
-    stillAccurate: "Still accurate",
-    noLongerAccurate: "No longer accurate",
-    thanks: "Thanks for the update",
-  },
-
-  bestOption: {
-    heading: (name: string) => `Best option right now: ${name}`,
-    distanceAway: (meters: number) =>
-      meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`,
-  },
-
-  // Keyed by departments.slug — department display names live here, not in
-  // the DB, so they switch with the rest of the interface.
-  departments: {
-    trauma: "Trauma / fractures",
-    "internal-medicine": "Internal medicine / general illness",
-    surgery: "Surgery",
-  },
-
-  landing: {
-    headline: "Find the shortest wait",
-    trustNote: "Updated by visitors — and by staff on site where available",
-    cta: "Open the map",
-    todayCount: (count: number) => `Updated ${count} times today`,
-    live: "Live",
-    cityLabel: "Tallinn, Estonia",
-  },
-
-  chat: {
-    launcherLabel: "Ask for help",
-    title: "Health assistant",
-    disclaimer: "This is not medical advice and does not replace a doctor.",
-    privacyNote: "Don't share personal details (full name, exact address, etc.) in the chat.",
-    placeholder: "Type your question…",
-    send: "Send",
-    emergencyBanner: "If this sounds life-threatening, call 112 right now.",
-    rateLimited: "The assistant is overloaded right now — try again in a minute.",
-    genericError: "Something went wrong. Please try again.",
-    intro:
-      "Hi! I can help you find the nearest hospital or talk through what your symptoms might mean. If this is a life-threatening emergency, call 112 immediately.",
-    close: "Close",
-  },
-} as const;
-
-export type Dictionary = typeof en;
+  notFound: { title: "This page does not exist", home: "Go to the start" },
+};

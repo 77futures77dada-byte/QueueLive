@@ -1,163 +1,163 @@
-function pluralPeople(count: number): string {
-  return count === 1 ? "inimene" : "inimest";
-}
-
 export const et = {
-  appTitle: "Tervishoiujärjekord",
-  appTagline: "Erakorralise meditsiini ja perearstikeskuste koormus reaalajas",
-
-  locationType: {
-    hospital: "Haigla / erakorraline meditsiin",
-    clinic: "Perearstikeskus",
-    mfc: "Teenindusbüroo",
-    post: "Postkontor",
+  brand: "Tervishoiujärjekord",
+  title: "Kuhu praegu pöörduda? Erakorraline abi Tallinnas",
+  description:
+    "Kuhu Tallinnas pöörduda, kui on halb: 112, erakorralise meditsiini osakonnad, 1220 või perearst.",
+  skip: "Otse sisu juurde",
+  language: "Keel",
+  back: "Tagasi",
+  nav: { label: "Põhimenüü", help: "Abi", map: "Kaart" },
+  call: "Helista",
+  callNow: "Helista 112",
+  route: "Teekond",
+  source: "Allikas",
+  checked: "kontrollitud 29.12.2026",
+  proto: "Prototüüp. Arst ei ole tekste kontrollinud.",
+  home: {
+    question: "Kuhu praegu pöörduda?",
+    choose: "Vali, mis sobib",
+    hospitals: "Erakorraline abi Tallinnas (EMO)",
   },
-
-  status: {
-    low: "Vaba",
-    medium: "On järjekord",
-    high: "Pikk ooteaeg",
-    stale: "Värsked andmed puuduvad",
-    "no-data": "Keegi pole veel märkinud",
+  choices: {
+    life: { title: "Elu on ohus", sub: "Helista kohe 112" },
+    emo: { title: "Trauma või tugev valu", sub: "Või hakkas järsku halb: kuhu sõita" },
+    unsure: { title: "Ma ei tea, mida teha", sub: "Nõu telefonil 1220" },
+    wait: { title: "Võib hommikuni oodata", sub: "Perearst ja kuidas ühendust saada" },
   },
-
-  // Rough, honest translation of a load level into a headline minute
-  // estimate for the map pill / list cards — not a measured wait time
-  // (nothing in the app collects one), so deliberately round numbers with
-  // a "~" rather than false precision like "37 min".
-  estimate: {
-    label: (minutes: number) => `~${minutes} min`,
-    none: "—",
+  life: {
+    title: "Helista 112",
+    free: "Kõne on tasuta. Töötab ka ilma SIM-kaardita.",
+    doubt: "Kahtled? Helista ikka. Olukorda hindab päästekorraldaja.",
+    signsTitle: "Helista kohe, kui on kas või üks märk",
+    signs: [
+      "Ei hinga, lämbub või hingab väga raskelt",
+      "Kaotas teadvuse või on segaduses",
+      "Rinnus pigistab, nägu on kahvatu, pulss on väga kiire",
+      "Kõne kadus järsku või keha ei liigu",
+      "Krambid kestavad mitu minutit ja inimene ei tule teadvusele",
+      "Tugev verejooks, mida ei saa peatada",
+      "Allergia: raske on hingata või neelata, keel on turses",
+      "Ese on kurgus kinni või alla neelatud ega tule välja",
+      "Tugev valu peas, rinnus või kõhus ja ravim ei aita",
+      "Pärast vigastust ei saa püsti tõusta või kätt-jalga liigutada",
+      "Suurte villidega põletus või on põletuse järel halb olla",
+      "Mürgistus: suur nõrkus, kahvatus, krambid, halb nägemine",
+      "Järsku tuli suur nõrkus, inimene peaaegu minestab",
+    ],
+    notListed: "Märki pole nimekirjas, aga olukord hirmutab? Helista samuti 112.",
+    sayTitle: "Mida öelda",
+    say: ["Mis juhtus", "Täpne aadress või koht", "Vasta küsimustele ja ära lõpeta kõnet ise"],
   },
-
-  // Freshness of the last report, independent of the load level itself —
-  // see lib/aggregateStatus.ts's Confidence type.
-  confidence: {
-    mediumNote: "Võib olla veidi vananenud",
-    lowNote: "Võis muutuda",
+  who: {
+    title: "Kes vajab abi?",
+    adult: { title: "Täiskasvanu", sub: "18 ja vanem" },
+    child: { title: "Laps", sub: "0–15 aastat" },
+    teen: { title: "Nooruk", sub: "16–17 aastat" },
+    lifeFirst: "Kas elu võib olla ohus? Vaata märke",
   },
-
-  // Short glanceable labels for the map badge — the full words above are
-  // too wide to fit in a pill marker.
-  statusShort: {
-    low: "vaba",
-    medium: "on",
-    high: "palju",
-    stale: "?",
-    "no-data": "—",
+  answer: {
+    adultTitle: "Täiskasvanut võtavad vastu need EMOd",
+    childTitle: "Lapsega sõida Tallinna Lastehaiglasse",
+    teenTitle: "16–17 aastat: vali põhjuse järgi",
+    open: "Kõik on avatud ööpäev läbi.",
+    openOne: "Avatud ööpäev läbi.",
+    trauma: "Trauma",
+    illness: "Haigus või valu",
+    all: "Trauma, haigus või valu",
+    illnessNote:
+      "Trauma korral vali Regionaalhaigla või Ida-Tallinna Keskhaigla: traumatoloog on seal.",
+    details: "Haigla info",
+    special: "Silm, kõrv, rasedus, mürgistus",
+    specialItems: [
+      "Silma vigastus või nägemine kadus järsku: Ida-Tallinna Keskhaigla, Ravi 18, igas vanuses.",
+      "Kõrv, nina, kurk: Regionaalhaigla. Lapsed: Tallinna Lastehaigla.",
+      "Raseduse ajal veritsus või tugev valu: Ida-Tallinna Keskhaigla naistekliinik, Ravi 18, B-korpus.",
+      "Mürgistuse kahtlus: mürgistusinfo 16662, ööpäev läbi. Kui on halb olla, helista 112.",
+    ],
+    emoTitle: "Millal EMOsse sõita",
+    adultSigns: [
+      "Järsku tugev valu või ravim ei aita",
+      "Värske vigastus: tugev turse, kuju on muutunud, raske liigutada",
+      "Haav, põletus, luumurd või looma hammustus",
+      "Verejooks ei lõpe",
+      "Palavik üle 38,5 °C ja ravim seda ei alanda",
+      "Suur nõrkus",
+    ],
+    childSigns: [
+      "Alla 3 kuu vanusel lapsel on palavik üle 38 °C",
+      "Palavik üle 38,5 °C ja ravim seda ei alanda",
+      "Laps on väga loid või nõrk",
+      "Talumatu kõhuvalu või kõhuvalu koos verise väljaheitega",
+      "Värske vigastus: tugev turse, kuju on muutunud, raske liigutada",
+      "Haav, põletus või looma hammustus",
+      "Esimene krambihoog",
+    ],
+    signsDoubt: "See ei ole täielik nimekiri. Kahtled? Helista 1220 või 112.",
   },
-
-  report: {
-    prompt: "Milline on järjekord praegu?",
-    submit: "Saada",
-    submitting: "Saatmine…",
-    success: "Aitäh! Sa aitasid järgmisi külastajaid.",
-    updatedAgo: (minutes: number) => `Uuendatud ${minutes} min tagasi`,
-    neverReported: "Ole esimene, kes märgib",
-    staffConfirmed: "Kinnitatud personali poolt",
-    // Framed as attributed, self-reported data, not as fact — this count
-    // is what backs the displayed status, so it stays visible next to it
-    // rather than being a click-to-reveal detail.
-    reportsCountLastHour: (count: number) =>
-      count < 3
-        ? "vähe andmeid"
-        : `${count} ${pluralPeople(count)} andis viimase tunni jooksul teada`,
+  unsure: {
+    title: "Helista 1220",
+    what: "Arst või õde ütleb, mida teha: sõita EMOsse, oodata perearsti või ravida kodus.",
+    hoursTitle: "Mis keeles ja millal",
+    hours: [
+      { lang: "Eesti keel", time: "ööpäev läbi" },
+      { lang: "Vene keel", time: "ööpäev läbi" },
+      { lang: "Inglise keel", time: "iga päev 9–17" },
+    ],
+    abroad: "Välismaalt helista",
+    price: "Kõne hind on nagu tavalisel kõnel.",
+    night: "",
+    worse: "Läks halvemaks või on hirm? Ära oota, helista 112.",
   },
-
-  geoCheck: {
-    denied: "Asukohta ei õnnestunud tuvastada. Luba juurdepääs ja proovi uuesti.",
-    unavailable: "Asukoht ei ole selles brauseris saadaval.",
-    tooFar: (distanceM: number) =>
-      `Oled sellest punktist liiga kaugel (${Math.round(distanceM)} m). Märkimine on võimalik asutuse lähedal.`,
-    checking: "Kontrollime asukohta…",
+  doctor: {
+    title: "Hommikul helista perearstile",
+    lead: "Kui perearst ei vasta, helista 1220. Seal antakse nõu ööpäev läbi.",
+    find: "Leia oma perearsti telefon",
+    findNote: "Avaneb riiklik perearstide nimekiri",
+    tonight: "Öösel saab nõu numbrilt 1220",
+    duty: "Oma perearsti juurde ei saa? Tallinnas on valveperearst Confido Tervisekeskuses.",
+    dutyLink: "Valveperearsti info",
+    dontWait: "Ära oota hommikuni, kui",
+    dontWaitItems: [
+      "valu on tugev ja ravim ei aita",
+      "palavik on üle 38,5 °C ja ravim seda ei alanda",
+      "alla 3 kuu vanusel lapsel on palavik üle 38 °C",
+      "vigastatud koht on tugevalt turses või muutis kuju",
+      "verejooks ei lõpe",
+      "on suur nõrkus",
+    ],
+    goEmo: "Vali EMO",
+    breath: "Raske hingata, rinnus pigistab või teadvus kaob? Helista kohe 112.",
   },
-
-  rateLimit: {
-    tooSoon: "Sa märkisid selle punkti hiljuti juba ära. Proovi hiljem uuesti.",
+  hospital: {
+    takes: "Keda võtab vastu",
+    notHere: "Mida siin ei ole",
+    waitTitle: "Kui kaua oodatakse",
+    order: "Vastuvõtu järjekorra määrab seisundi raskus.",
+    entrance: "Sissepääs",
+    bring: "Võta kaasa",
+    after: "Mis saab pärast registreerimist",
+    parking: "Parkimine",
+    transport: "Ühistransport",
+    worse: "Läks oodates halvemaks? Ütle kohe personalile.",
+    allSources: "Allikad",
   },
-
-  sidebar: {
-    searchPlaceholder: "Otsi nime järgi",
-    sortByStatus: "Staatuse järgi",
-    sortByDistance: "Kauguse järgi",
-    distanceUnavailable: "Kauguse järgi sortimiseks ei õnnestunud asukohta tuvastada.",
-    noResults: "Midagi ei leitud",
-    showDepartments: "Näita osakondi",
-    mapTab: "Kaart",
-    listTab: "Nimekiri",
+  map: {
+    title: "EMOd kaardil",
+    loading: "Kaart avaneb",
+    list: "Sama info nimekirjana",
+    fallback: "Kaart vajab internetti. Aadressid ja telefonid on nimekirjas.",
   },
-
-  notes: {
-    placeholder: "Kommentaar (valikuline)",
-    attachPhoto: "Lisa foto",
-    photoAttached: "Foto lisatud",
-    removePhoto: "Eemalda",
-    recent: "Viimased märkused",
-    empty: "Märkusi pole veel",
-    minutesAgo: (minutes: number) => `${minutes} min tagasi`,
-    addNoteLabel: "Jäta märkus",
+  about: {
+    title: "Kust need andmed on",
+    items: [
+      "See on prototüüp. Arst ei ole tekste kontrollinud.",
+      "Leht ei pane diagnoosi ega hinda, kui raske on seisund.",
+      "Aadressid, telefonid, vanusepiirid ja tavalised ooteajad on võetud haiglate ja riigi ametlikelt lehtedelt. Iga haigla juures on link ja kuupäev.",
+      "Inimeste märked on ainult lisainfo. Üks märge ei muuda haigla seisu.",
+      "Sinu valik ja asukoht jäävad sinu telefoni. Terviseandmeid me ei küsi.",
+      "Kui märgid ooteaja, salvestame haigla, aja, vastuse ja seadme juhusliku numbri.",
+    ],
+    sources: "Üldised allikad",
   },
-
-  theme: {
-    system: "Süsteemi teema",
-    light: "Hele teema",
-    dark: "Tume teema",
-    label: (current: string, next: string) => `${current}. Vajuta, et lülituda: ${next.toLowerCase()}.`,
-  },
-
-  location: {
-    getDirections: "Kuva teekond",
-    call: "Helista",
-    close: "Sulge",
-    sectionStatus: "Seis",
-    sectionDepartments: "Osakonnad",
-    sectionNotes: "Märkused",
-    trend: "Märkimised viimase 6 tunni jooksul",
-  },
-
-  confirmation: {
-    stillAccurate: "Ikka nii",
-    noLongerAccurate: "Enam mitte",
-    thanks: "Aitäh täpsustuse eest",
-  },
-
-  bestOption: {
-    heading: (name: string) => `Parim valik praegu: ${name}`,
-    distanceAway: (meters: number) =>
-      meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`,
-  },
-
-  // Keyed by departments.slug — department display names live here, not in
-  // the DB, so they switch with the rest of the interface.
-  departments: {
-    trauma: "Trauma / luumurrud",
-    "internal-medicine": "Sisehaigused / üldine halb enesetunne",
-    surgery: "Kirurgia",
-  },
-
-  landing: {
-    headline: "Leia lühem järjekord",
-    trustNote: "Seisu uuendavad külastajad ja, kus võimalik, kohapealne personal",
-    cta: "Ava kaart",
-    todayCount: (count: number) => `Täna uuendatud ${count} korda`,
-    live: "Reaalajas",
-    cityLabel: "Tallinn, Eesti",
-  },
-
-  chat: {
-    launcherLabel: "Küsi abi",
-    title: "Terviseabiline",
-    disclaimer: "See ei ole meditsiiniline konsultatsioon ega asenda arsti.",
-    privacyNote: "Ära jaga vestluses isikuandmeid (nimi, täpne aadress vms).",
-    placeholder: "Kirjuta oma küsimus…",
-    send: "Saada",
-    emergencyBanner: "Eluohtlike sümptomite korral helista kohe 112.",
-    rateLimited: "Bot on hetkel ülekoormatud, proovi minuti pärast uuesti.",
-    genericError: "Midagi läks valesti. Proovi uuesti.",
-    intro:
-      "Tere! Võin aidata leida lähima haigla või rääkida läbi, mis su sümptomitega toimuda võib. Eluohtliku olukorra korral helista kohe 112.",
-    close: "Sulge",
-  },
-} as const;
-
-export type Dictionary = typeof et;
+  notFound: { title: "Seda lehte ei ole", home: "Avalehele" },
+};
