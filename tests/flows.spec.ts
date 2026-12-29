@@ -401,11 +401,17 @@ test("without map tiles the rest works", async ({ page, context }) => {
 
 test("a map that does not come in 6 seconds offers another try", async ({ page, context }) => {
   await mockMap(context, "slow");
-  await page.goto("/ru/map");
+  // Our own code is late too: the six seconds are counted from the opening of the page.
+  await page.route(/_next\/static\/.*\.js/, async (route) => {
+    await page.waitForTimeout(2500);
+    await route.continue();
+  });
+  await page.goto("/ru/map", { waitUntil: "commit" });
   await expect(page.locator(".sheet").getByText("Карта открывается")).toBeVisible();
   await expect(page.locator(".sheet").getByText("Tervise 28, корпус A")).toBeVisible();
   const again = page.locator(".sheet").getByRole("button", { name: "Повторить" });
   await expect(again).toBeVisible({ timeout: 8000 });
+  expect(await page.evaluate(() => performance.now())).toBeLessThan(7500);
   await mockMap(context);
   await again.click();
   await expect(page.getByRole("link", { name: "© OpenStreetMap" })).toBeVisible();

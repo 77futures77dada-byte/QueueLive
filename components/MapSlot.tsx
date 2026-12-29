@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ComponentType } from "react";
 import type { HospitalRow } from "@/lib/links";
 import type { Locale } from "@/lib/locales";
-import { giveUpOnMap, MAP_PATIENCE_MS, retryMap, setMapFull, setMapPhase, useMapScreen } from "@/lib/mapScreen";
+import { giveUpOnMap, mapPatience, retryMap, setMapFull, setMapPhase, useMapScreen } from "@/lib/mapScreen";
 import type MapViewType from "./MapView";
 import { Icon, Picture } from "./Signs";
 
@@ -72,9 +72,10 @@ export default function MapSlot({
   const [View, setView] = useState<ComponentType<Parameters<typeof MapViewType>[0]> | null>(null);
 
   useEffect(() => {
+    const patience = mapPatience(); // Asked on every page: only the first one counts from its opening.
     if (!wanted) return;
     setMapPhase(navigator.onLine ? "loading" : "failed");
-    const timer = setTimeout(giveUpOnMap, MAP_PATIENCE_MS);
+    const timer = setTimeout(giveUpOnMap, patience);
     let gone = false;
     const cancel = whenQuiet(() => {
       import("./MapView").then((m) => !gone && setView(() => m.default), giveUpOnMap);

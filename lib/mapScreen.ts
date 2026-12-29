@@ -4,7 +4,15 @@ import { useSyncExternalStore } from "react";
 import { createStore } from "./live";
 
 /** How long the map may take before the person gets the list and a "try again" button. */
-export const MAP_PATIENCE_MS = 6000;
+const MAP_PATIENCE_MS = 6000;
+
+let pageJustOpened = true;
+/** On a slow network the person has been waiting since the page opened, not since our code woke up. */
+export function mapPatience(): number {
+  const waited = pageJustOpened ? performance.now() : 0;
+  pageJustOpened = false;
+  return Math.max(0, MAP_PATIENCE_MS - waited);
+}
 
 interface MapScreen {
   phase: "loading" | "ready" | "failed";
