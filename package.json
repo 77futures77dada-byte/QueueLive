@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/status.test.ts && playwright test"
+    "test": "node --test tests/status.test.ts tests/spread.test.ts && playwright test"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.0",

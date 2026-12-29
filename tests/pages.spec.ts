@@ -108,7 +108,8 @@ for (const lang of LANGS) {
       for (const href of links.filter((h) => h.includes("google.com/maps")))
         expect(href).toMatch(/destination=59\.\d+,24\.\d+$/);
 
-      const text = await page.locator("main").innerText();
+      // On the map a lone dash is the label of a hospital that publishes no time.
+      const text = (await page.locator("main").innerText()).replace(/^—$/gm, "");
       expect(text, path).not.toMatch(/—|undefined|null|NaN/);
       // Severe pain in the chest must meet 112 before any hospital.
       if (path.startsWith("/emo/")) {

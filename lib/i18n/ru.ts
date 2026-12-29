@@ -168,7 +168,7 @@ export const ru: Dictionary = {
     zoomOut: "Отдалить",
     full: "На весь экран",
     fullOff: "Обычный размер",
-    usualNote: "На метках обычное время, не текущее.",
+    usualNote: "Обычное время, не текущее",
   },
   about: {
     title: "Откуда эти данные",

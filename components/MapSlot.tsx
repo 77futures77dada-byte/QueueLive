@@ -6,7 +6,7 @@ import type { HospitalRow } from "@/lib/links";
 import type { Locale } from "@/lib/locales";
 import { giveUpOnMap, MAP_PATIENCE_MS, retryMap, setMapFull, setMapPhase, useMapScreen } from "@/lib/mapScreen";
 import type MapViewType from "./MapView";
-import { Picture } from "./Signs";
+import { Icon, Picture } from "./Signs";
 
 const WIDE = "(min-width: 1024px)";
 
@@ -149,7 +149,9 @@ export default function MapSlot({
 export function MapNote({ text }: { text: MapText }) {
   return (
     <div className="map-note">
-      <span>{text.usualNote}</span>
+      <span>
+        <Icon name="wait" size={18} /> {text.usualNote}
+      </span>
       <span>
         <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">
           © OpenMapTiles

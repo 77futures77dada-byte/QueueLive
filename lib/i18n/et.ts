@@ -162,7 +162,7 @@ export const et = {
     zoomOut: "Vähenda",
     full: "Täisekraan",
     fullOff: "Tavaline suurus",
-    usualNote: "Siltidel on tavaline aeg, mitte praegune.",
+    usualNote: "Tavaline aeg, mitte praegune",
   },
   about: {
     title: "Kust need andmed on",

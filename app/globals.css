@@ -614,6 +614,10 @@
   font-size: 14px;
   line-height: 1.4;
 }
+.map-note svg {
+  display: inline;
+  vertical-align: -3px;
+}
 .map-note a {
   display: inline-block;
   color: var(--muted);
@@ -624,7 +628,7 @@
   right: 12px;
   z-index: 2;
   display: grid;
-  gap: 8px;
+  gap: 4px;
 }
 .tools button {
   display: grid;
@@ -665,82 +669,85 @@
 .spot:focus-visible {
   outline: none;
 }
-.spot:focus-visible .flag {
+.spot:focus-visible .pin {
   outline: 4px solid var(--accent);
   outline-offset: 3px;
 }
-.flag-on {
-  z-index: 1;
-}
-.flag {
-  position: absolute;
-  width: max-content;
-  padding: 8px 14px;
-  border: 3px solid var(--accent);
-  border-radius: 16px;
-  background: var(--surface);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
-  color: var(--ink);
-  font-size: 16px;
-  line-height: 1.2;
-}
-.flag b {
-  display: block;
-  font-size: 18px;
-}
-.flag > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.flag-on .flag {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--on-primary);
-}
-/* A dot marks the place, a short leg ties the label to it. */
+/* A dot marks the true place, a line ties the label to it. */
 .place-spot::before {
   content: "";
   position: absolute;
-  width: 18px;
-  height: 18px;
-  margin: -9px;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
   border: 3px solid var(--surface);
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--accent);
+  pointer-events: none;
 }
-.flag::after {
-  content: "";
+.leg {
   position: absolute;
-  width: 4px;
-  height: 10px;
-  background: var(--accent);
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
 }
-.flag-up-right .flag {
-  bottom: 18px;
-  left: -12px;
+.leg line {
+  stroke: var(--accent);
+  stroke-width: 4;
 }
-.flag-up-right .flag::after {
-  top: 100%;
-  left: 7px;
+.pin {
+  position: absolute;
+  display: grid;
+  align-content: center;
+  width: max-content;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 2px solid var(--accent);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.24);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, -38px)));
 }
-.flag-down-right .flag {
-  top: 18px;
-  left: -12px;
+.pin > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.flag-down-right .flag::after {
-  bottom: 100%;
-  left: 7px;
+.pin small {
+  font-size: 16px;
+  font-weight: 500;
 }
-.flag-down-left .flag {
-  top: 18px;
-  right: -12px;
+/* The open one: its name, a bigger label and a ring, not the colour alone. */
+.place-spot:is([aria-pressed="true"], [aria-current]) {
+  z-index: 1;
 }
-.flag-down-left .flag::after {
-  right: 7px;
-  bottom: 100%;
+.place-spot:is([aria-pressed="true"], [aria-current])::before {
+  width: 24px;
+  height: 24px;
+  margin: -12px;
+  border-width: 5px;
 }
+:is([aria-pressed="true"], [aria-current]) > .pin {
+  padding: 8px 16px;
+  border: 3px solid var(--surface);
+  background: var(--primary);
+  box-shadow:
+    0 0 0 3px var(--primary),
+    0 6px 16px rgb(0 0 0 / 0.32);
+  color: var(--on-primary);
+}
+.pin b {
+  font-size: 18px;
+  font-weight: 700;
+}
+
 /* --- the map screen ------------------------------------------------------ */
 
 /* The screen stands still and only the panel scrolls, or a finger on the map would
@@ -999,6 +1006,14 @@ ul.more {
 body:has(.sheet) .bar .sos {
   min-width: max-content;
 }
+@media (max-width: 379px) {
+  body:has(.sheet) .top {
+    gap: 0;
+  }
+  body:has(.sheet) .brand {
+    gap: 6px;
+  }
+}
 @media (max-width: 299px) {
   .picks {
     margin-bottom: 220px !important;
@@ -1037,6 +1052,9 @@ body:has(.sheet) .bar .sos {
   .pick {
     box-shadow: none;
   }
+  .map-first .tools {
+    top: 16px;
+  }
   /* The list below names them all already. */
   .picks:not(:has([aria-pressed="true"])),
   .sheet-status {
@@ -1066,9 +1084,6 @@ body:has(.sheet) .bar .sos {
   }
 }
 @media (min-width: 1024px) {
-  .map-first .tools {
-    top: 16px;
-  }
   .picks {
     padding: 24px 32px 0;
   }

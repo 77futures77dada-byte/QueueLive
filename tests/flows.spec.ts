@@ -256,7 +256,7 @@ test("distance: only after a tap, nearest first", async ({ page, context }) => {
   await expect(page.locator("a.place strong").first()).toHaveText("Lääne-Tallinna Keskhaigla");
 });
 
-const spot = (page: Page, name: string) => page.locator(".place-spot", { hasText: name });
+const spot = (page: Page, name: string) => page.locator(`.place-spot[aria-label*="${name}"]`);
 const NAMES = {
   Lastehaigla: "Tallinna Lastehaigla",
   Regionaalhaigla: "Põhja-Eesti Regionaalhaigla",
@@ -278,11 +278,11 @@ for (const width of [360, 390, 1440])
       // On the smallest phone a neighbour may be outside: the row above the map has all four.
       const label = spot(page, short);
       const visible = await label.evaluate((el) => {
-        const r = el.firstElementChild!.getBoundingClientRect();
+        const r = el.querySelector(".pin")!.getBoundingClientRect();
         const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
         return !!top && el.contains(top);
       });
-      await (visible ? label.locator(".flag") : page.getByRole("button", { name: short, exact: true })).click();
+      await (visible ? label.locator(".pin") : page.getByRole("button", { name: short, exact: true })).click();
       await expect(sheet.getByRole("heading", { level: 2 })).toHaveText(name);
       await expect(sheet.getByRole("link", { name: `Маршрут: ${name}` })).toBeVisible();
       await expect(label).toHaveAttribute("aria-pressed", "true");
@@ -297,6 +297,46 @@ for (const width of [360, 390, 1440])
     await page.goBack();
     await expect(page).toHaveURL("/ru");
   });
+
+test("map: labels are short, big enough and never touch", async ({ page }) => {
+  await db({ rows: [row(20, { source: "staff" })] });
+  for (const [width, height] of [[360, 640], [390, 844], [768, 1024], [1440, 900]])
+    for (const [lang, live] of [["et", "20 min tagasi"], ["ru", "20 мин назад"], ["en", "20 min ago"]]) {
+      const where = `${lang} ${width}`;
+      await page.setViewportSize({ width, height });
+      await page.goto(`/${lang}/map`);
+      await expect(page.locator(".stage > .map-note")).toBeVisible();
+      await expect(spot(page, "Regionaalhaigla")).toContainText(live);
+      await expect(spot(page, "Lastehaigla")).toHaveText("—");
+      await page.waitForTimeout(100);
+      const found = await page.evaluate(() => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const pins = [...document.querySelectorAll(".pin")].map(box);
+        const tools = [...document.querySelectorAll(".tools button, .pick")].map(box);
+        const top = box(document.querySelector(".stage > .map-first")!).top;
+        const bottom = box(document.querySelector(".stage > .map-note")!).top;
+        const meet = (a: DOMRect, b: DOMRect) =>
+          a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        return {
+          small: pins.filter((p) => p.width < 43.9 || p.height < 43.9).length,
+          touching: pins.filter((a, i) => pins.some((b, j) => i !== j && meet(a, b))).length,
+          underButtons: pins.filter((a) => tools.some((b) => meet(a, b))).length,
+          outside: pins.filter((p) => p.top < top || p.bottom > bottom + 1 || p.right > innerWidth || p.left < 0).length,
+        };
+      });
+      expect(found, where).toEqual({ small: 0, touching: 0, underButtons: 0, outside: 0 });
+    }
+});
+
+test("map 360px: Regionaalhaigla and Lastehaigla, neighbours, each open by their own label", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  for (const [short, name] of Object.entries(NAMES).slice(0, 2)) {
+    await page.goto("/ru/map");
+    await expect(page.locator(".stage > .map-note")).toBeVisible();
+    await spot(page, short).locator(".pin").click();
+    await expect(page.locator(".sheet h2")).toHaveText(name);
+  }
+});
 
 test("map: the cross, Esc, the empty map and a swipe down close the panel", async ({ page }) => {
   await page.goto("/ru/map");
@@ -342,9 +382,11 @@ test("map: a report shows its age, and an old one gives way to the usual time", 
 test("map on a computer: beside the choices, travels to the hospital", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/ru");
-  await page.locator(".flag", { hasText: "Lastehaigla" }).click();
+  await spot(page, "Lastehaigla").locator(".pin").click();
   await expect(page).toHaveURL("/ru/hospital/lastehaigla");
-  await expect(page.locator(".flag-on")).toContainText("Lastehaigla");
+  await expect(spot(page, "Lastehaigla")).toHaveAttribute("aria-current", "true");
+  await expect(spot(page, "Lastehaigla")).toContainText("Lastehaigla");
+  await expect(page.locator(".place-spot")).toHaveCount(4);
 });
 
 test("without map tiles the rest works", async ({ page, context }) => {

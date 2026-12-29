@@ -169,7 +169,7 @@ export const en: Dictionary = {
     zoomOut: "Zoom out",
     full: "Full screen",
     fullOff: "Normal size",
-    usualNote: "Labels show the usual time, not the current one.",
+    usualNote: "The usual time, not the current one",
   },
   about: {
     title: "Where this information comes from",

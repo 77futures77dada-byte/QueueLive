@@ -5,29 +5,27 @@ import maplibregl, { type LngLatBoundsLike, type Map as GlMap, type MapMouseEven
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { liveText } from "@/lib/i18n/live";
+import { ago, liveText } from "@/lib/i18n/live";
+import { shortHours } from "@/lib/i18n/short";
 import type { HospitalRow } from "@/lib/links";
 import { usePosition } from "@/lib/live";
 import type { Locale } from "@/lib/locales";
 import { giveUpOnMap, setMapFull, setMapPhase, useMapScreen } from "@/lib/mapScreen";
 import { mapStyle } from "@/lib/mapStyle";
 import { closeHospital, selectHospital, useSelectedHospitalId } from "@/lib/selected";
+import { fitAll, spread, type Shift } from "@/lib/spread";
 import { currentWait, gaugeLevel } from "@/lib/status";
 import type { MapText } from "./MapSlot";
 import { Gauge, Icon } from "./Signs";
 import { useStatus } from "./Wait";
 
 const MOVE_MS = 350;
+/** Between a label and the edge of the free part of the map. */
+const EDGE = 12;
+/** Four buttons of 48 px with the gaps between them. */
+const TOOLS_HEIGHT = 204;
 const DARK = "(prefers-color-scheme: dark)";
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Which way each label opens, so that four of them fit on a narrow phone. */
-const OPENS: Record<HospitalRow["slug"], string> = {
-  perh: "flag-up-right",
-  lastehaigla: "flag-down-right",
-  "laane-tallinna": "flag-up-right",
-  "ida-tallinna": "flag-down-left",
-};
 
 function around(rows: HospitalRow[]): LngLatBoundsLike {
   const lng = rows.map((r) => r.lng);
@@ -45,24 +43,70 @@ function freeRoom(map: GlMap) {
   };
   for (const el of document.querySelectorAll(".picks")) top = Math.max(top, beside(el)?.bottom ?? top);
   for (const el of document.querySelectorAll(".map-note")) bottom = Math.min(bottom, beside(el)?.top ?? bottom);
-  return { top: top - all.top, bottom: all.bottom - bottom, height: bottom - top, width: all.width };
+  const tools = [...document.querySelectorAll(".tools button")].map((b) => b.getBoundingClientRect().left);
+  return {
+    top: top - all.top,
+    bottom: all.bottom - bottom,
+    right: all.right - Math.min(all.right, ...tools),
+    height: bottom - top,
+    width: all.width,
+  };
 }
 
-function FlagText({ row, lang }: { row: HospitalRow; lang: Locale }) {
+/** The short time, and the full name on the open one only: four names would cover the city. */
+function Pin({
+  row,
+  lang,
+  open,
+  isMap,
+  hold,
+  onPick,
+  onReach,
+}: {
+  row: HospitalRow;
+  lang: Locale;
+  open: boolean;
+  isMap: boolean;
+  hold: (el: HTMLElement | null) => void;
+  onPick: () => void;
+  onReach: () => void;
+}) {
   const t = liveText[lang];
-  const wait = currentWait(useStatus(row.dbId).status);
+  const { status, now } = useStatus(row.dbId);
+  const wait = currentWait(status);
+  const at = status?.staff?.at ?? status?.visitors?.lastAt;
+  const age = wait && at ? ago(at, now, lang) : null;
+  const short = wait ? shortHours(t.waits[wait], lang) : row.published ? shortHours(row.usual, lang) : "—";
+  const words = wait
+    ? t.visitorsWait(t.waits[wait])
+    : row.published
+      ? `${t.usually} ${row.usual}`
+      : row.usual;
+  // Starts with what is seen, so that the label can also be said aloud to press it.
+  const seen = [row.name, short !== "—" && short, age].filter(Boolean).join(", ");
   return (
-    <span className="flag">
-      <b>{row.mapName}</b>
-      <span>
-        {wait && <Gauge level={gaugeLevel(wait)} width={33} />}
-        {wait
-          ? `${t.nowLabel} ${t.waits[wait]}`
-          : row.published
-            ? `${t.usually} ${row.usual}`
-            : t.unpublished}
+    <button
+      type="button"
+      ref={hold}
+      className="spot place-spot"
+      aria-label={`${seen}: ${words}`}
+      aria-pressed={isMap ? open : undefined}
+      aria-current={!isMap && open ? "true" : undefined}
+      onClick={onPick}
+      onFocus={(e) => e.currentTarget.matches(":focus-visible") && onReach()}
+    >
+      <svg className="leg" aria-hidden>
+        <line />
+      </svg>
+      <span className="pin">
+        {open && <b>{row.mapName}</b>}
+        <span>
+          {wait ? <Gauge level={gaugeLevel(wait)} width={28} /> : <Icon name="wait" size={20} />}
+          {short}
+        </span>
+        {age && <small>{age}</small>}
       </span>
-    </span>
+    </button>
   );
 }
 
@@ -83,6 +127,7 @@ export default function MapView({
   const { coords } = usePosition();
   const selectedHospitalId = useSelectedHospitalId();
   const target = rows.find((r) => r.slug === (isMap ? selectedHospitalId : focus));
+  const slug = target?.slug;
   const { phase, full } = useMapScreen();
 
   const box = useRef<HTMLDivElement>(null);
@@ -92,7 +137,7 @@ export default function MapView({
   /** True until the person moves the map: then nothing jumps back by itself. */
   const overview = useRef(true);
   const start = useRef({ rows, text });
-  /** On a small phone with an open hospital the zoom buttons would cover the labels. */
+  /** Where one column of buttons does not fit, a second one would cover the labels. */
   const [roomy, setRoomy] = useState(true);
 
   useEffect(() => {
@@ -135,26 +180,56 @@ export default function MapView({
     };
   }, []);
 
+  const shifts = useRef<Shift[]>([]);
+  const fitted = useRef(false);
+  const sizes = useCallback(
+    () =>
+      rows.map((row) => {
+        const label = spots.current[row.slug]?.querySelector<HTMLElement>(".pin");
+        return { w: label?.offsetWidth ?? 0, h: label?.offsetHeight ?? 0 };
+      }),
+    [rows]
+  );
+
+  const placeLabels = useCallback(() => {
+    rows.forEach((row, i) => {
+      const spot = spots.current[row.slug];
+      const shift = shifts.current[i];
+      if (!spot || !shift) return;
+      const line = spot.querySelector("line")!;
+      line.setAttribute("x2", String(shift.dx));
+      line.setAttribute("y2", String(shift.dy));
+      spot.style.setProperty("--dx", `${shift.dx}px`);
+      spot.style.setProperty("--dy", `${shift.dy}px`);
+    });
+  }, [rows]);
+
   const showAll = useCallback(
     (animate: boolean) => {
       if (!map) return;
+      const { clientWidth, clientHeight } = map.getContainer();
       const room = freeRoom(map);
-      if (room.height < 60) return; // Under an open panel there is nothing to look at.
-      const y = Math.min(76, room.height / 3);
-      map.fitBounds(around(rows), {
-        padding: {
-          top: room.top + y,
-          bottom: room.bottom + y,
-          left: Math.min(100, room.width / 4),
-          right: Math.min(100, room.width / 4),
-        },
-        maxZoom: 14,
+      const view = fitAll(
+        rows.map((row) => maplibregl.MercatorCoordinate.fromLngLat(row)),
+        sizes(),
+        { width: room.width - room.right - 2 * EDGE, height: room.height - 2 * EDGE }
+      );
+      if (!view) return; // Under an open panel there is nothing to look at.
+      fitted.current = true;
+      shifts.current = view.shifts;
+      // The middle of the labels goes to the middle of the free part.
+      const x = view.x + (clientWidth - (room.width - room.right)) / 2;
+      const y = view.y + clientHeight / 2 - (room.top + room.height / 2);
+      map.easeTo({
+        center: new maplibregl.MercatorCoordinate(x / view.world, y / view.world).toLngLat(),
+        zoom: view.zoom,
         duration: MOVE_MS,
         animate: animate && !calm(),
       });
       overview.current = true;
+      placeLabels();
     },
-    [map, rows]
+    [map, rows, sizes, placeLabels]
   );
 
   /** Only as far as needed to see the label, and never closer or farther. */
@@ -164,24 +239,20 @@ export default function MapView({
       if (!map || !spot) return;
       const all = map.getContainer().getBoundingClientRect();
       const room = freeRoom(map);
-      const boxes = [spot, ...spot.children].map((el) => el.getBoundingClientRect());
-      const edge = 16;
+      const boxes = [spot, spot.querySelector(".pin")!].map((el) => el.getBoundingClientRect());
       const past = (low: number, high: number, min: number, max: number) =>
         high - low > max - min || low < min ? low - min : Math.max(0, high - max);
       const x = past(
         Math.min(...boxes.map((b) => b.left)),
         Math.max(...boxes.map((b) => b.right)),
-        all.left + edge,
-        Math.min(
-          all.right,
-          ...[...document.querySelectorAll(".tools button")].map((b) => b.getBoundingClientRect().left)
-        ) - edge
+        all.left + EDGE,
+        all.right - room.right - EDGE
       );
       const y = past(
         Math.min(...boxes.map((b) => b.top)),
         Math.max(...boxes.map((b) => b.bottom)),
-        all.top + room.top + edge,
-        all.bottom - room.bottom - edge
+        all.top + room.top + EDGE,
+        all.bottom - room.bottom - EDGE
       );
       if (!x && !y) return;
       overview.current = false;
@@ -218,24 +289,55 @@ export default function MapView({
     };
   }, [map, rows, coords, target]);
 
+  // The labels move apart, the dots stay where the hospitals are. Not during a pinch:
+  // labels that change places under the fingers are hard to follow.
+  const arrange = useCallback(() => {
+    if (!map) return;
+    const labels = sizes();
+    // The first view has already found their places.
+    if (!overview.current || slug || !fitted.current)
+      shifts.current = spread(
+        rows.map((row, i) => {
+          const { x, y } = map.project(row);
+          return { x, y, ...labels[i] };
+        }),
+        shifts.current
+      );
+    placeLabels();
+  }, [map, rows, sizes, slug, placeLabels]);
+
+  useLayoutEffect(() => {
+    if (!map) return;
+    arrange();
+    const watch = new ResizeObserver(arrange);
+    for (const el of map.getCanvasContainer().querySelectorAll(".pin")) watch.observe(el);
+    map.on("zoomend", arrange);
+    return () => {
+      watch.disconnect();
+      map.off("zoomend", arrange);
+    };
+  }, [map, arrange, slug]);
+
   // The free part changes with the panel, the window and the size of the text.
   useEffect(() => {
     if (!map) return;
     const fit = () => {
       const { height } = freeRoom(map);
       map.getContainer().parentElement?.style.setProperty("--room", `${height}px`);
-      setRoomy(height >= 112);
-      if (overview.current) showAll(false);
+      setRoomy(height >= TOOLS_HEIGHT);
+      // An open hospital must not change how close the map is.
+      if (overview.current && !(slug && fitted.current)) showAll(false);
     };
     fit();
     const watch = new ResizeObserver(fit);
-    for (const el of document.querySelectorAll(".picks, .map-note, .sheet")) watch.observe(el);
+    // The labels too: "20 min ago" makes one taller.
+    for (const el of document.querySelectorAll(".picks, .map-note, .sheet, .pin")) watch.observe(el);
     map.on("resize", fit);
     return () => {
       watch.disconnect();
       map.off("resize", fit);
     };
-  }, [map, showAll, isMap, phase]);
+  }, [map, showAll, isMap, phase, slug]);
 
   // Beside other text the wheel must keep scrolling the page.
   useEffect(() => {
@@ -243,7 +345,6 @@ export default function MapView({
     else map?.scrollZoom.disable();
   }, [map, isMap]);
 
-  const slug = target?.slug;
   useEffect(() => {
     if (slug) reveal(slug);
   }, [slug, reveal]);
@@ -285,17 +386,16 @@ export default function MapView({
               </span>
             )}
             {rows.map((row) => (
-              <button
+              <Pin
                 key={row.slug}
-                type="button"
-                ref={(el) => void (spots.current[row.slug] = el)}
-                className={`spot place-spot ${OPENS[row.slug]}${row === target ? " flag-on" : ""}`}
-                aria-pressed={row === target}
-                onClick={() => pick(row.slug)}
-                onFocus={(e) => e.currentTarget.matches(":focus-visible") && reveal(row.slug)}
-              >
-                <FlagText row={row} lang={lang} />
-              </button>
+                row={row}
+                lang={lang}
+                open={row === target}
+                isMap={isMap}
+                hold={(el) => void (spots.current[row.slug] = el)}
+                onPick={() => pick(row.slug)}
+                onReach={() => reveal(row.slug)}
+              />
             ))}
           </>,
           map.getCanvasContainer()
