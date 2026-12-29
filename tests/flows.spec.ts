@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import qrcode from "qrcode-generator";
 import { mockMap } from "./mock-map";
 
 const DB = `http://localhost:${process.env.TEST_DB_PORT ?? 3399}`;
@@ -536,7 +537,7 @@ test("on a phone the map code is loaded on the map screen only", async ({ page }
 // --- staff ------------------------------------------------------------------------------------
 
 test("staff: one tap is public within two seconds, with the time", async ({ page }) => {
-  await page.goto(`/staff/perh/${TOKEN}`);
+  await page.goto(`/staff/perh#${TOKEN}`);
   await expect(page.getByText("Viimase 2 tunni kohta märget ei ole")).toBeVisible();
   const button = page.getByRole("button", { name: /1–3 tundi/ });
   expect((await button.boundingBox())!.height).toBeGreaterThan(120);
@@ -556,7 +557,7 @@ test("staff: one tap is public within two seconds, with the time", async ({ page
 test("staff: the visitor's four answers, one tap each, and every word fits", async ({ page }) => {
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto(`/staff/perh/${TOKEN}`);
+    await page.goto(`/staff/perh#${TOKEN}`);
     const answers = page.locator("button[aria-pressed]");
     await expect(answers).toHaveCount(4);
     for (const [i, name] of ["Alla 1 tunni", "1–3 tundi", "3–5 tundi", "Üle 5 tunni"].entries()) {
@@ -573,7 +574,7 @@ test("staff: the visitor's four answers, one tap each, and every word fits", asy
 
 test("staff: works before migration 0011", async ({ page }) => {
   await db({ migrated: false });
-  await page.goto(`/staff/perh/${TOKEN}`);
+  await page.goto(`/staff/perh#${TOKEN}`);
   await page.getByRole("button", { name: /3–5 tundi/ }).click();
   await expect(page.getByText(/Salvestatud kell/)).toBeVisible();
   expect((await inserts())[0]).toMatchObject({ source: "staff", load_level: "high" });
@@ -583,10 +584,60 @@ test("staff: works before migration 0011", async ({ page }) => {
   await expect(page.locator("button[aria-pressed=true]")).toHaveCount(0);
 });
 
+test("staff: the token is in no request to the site, no Referer and no storage, and a reload keeps the page", async ({ page }) => {
+  const leaks: string[] = [];
+  const headers: Promise<Record<string, string>>[] = [];
+  let asked = 0;
+  page.on("request", (request) => {
+    if (request.url().includes(TOKEN)) leaks.push(request.url());
+    // With Referer, unless the page has left before the answer.
+    headers.push(request.allHeaders().catch(() => request.headers()));
+    // The database gets it in the body of the request, never in the address.
+    if (!request.postData()?.includes(TOKEN)) return;
+    if (request.url().startsWith(`${DB}/rest/v1/rpc/`)) asked++;
+    else leaks.push(request.url());
+  });
+  // As the server sees it: whatever the browser sends for the page itself.
+  const opened = await page.goto(`/staff/perh#${TOKEN}`);
+  expect(await opened!.text()).not.toContain(TOKEN);
+  const button = page.getByRole("button", { name: /1–3 tundi/ });
+  await button.click();
+  await expect(page.getByText(/Salvestatud kell/)).toBeVisible();
+  for (let i = 0; i < 2; i++) {
+    await page.reload();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(page).toHaveURL(`/staff/perh#${TOKEN}`);
+  }
+  expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]))).not.toContain(TOKEN);
+  expect(asked).toBeGreaterThan(3);
+  expect(leaks).toEqual([]);
+  const sent = JSON.stringify(await Promise.all(headers));
+  expect(sent).toContain('"referer"');
+  expect(sent).not.toContain(TOKEN);
+});
+
+test("staff: without a token, with a wrong one or with a link of the old kind", async ({ page }) => {
+  const bad = page.getByRole("heading", { name: "Link ei kehti" });
+  for (const path of ["/staff/perh", "/staff/perh#", "/staff/perh#wrong", `/staff/perh/${TOKEN}`, `/staff/perh/${TOKEN}/x`]) {
+    await page.goto("about:blank");
+    await page.goto(path);
+    await expect(bad, path).toBeVisible();
+    await expect(page.locator("button"), path).toHaveCount(0);
+    expect(page.url(), path).not.toContain(TOKEN);
+  }
+  // The right link in the same tab: only the part after "#" changes, there is no reload.
+  await page.goto("/staff/perh#wrong");
+  await expect(bad).toBeVisible();
+  await page.evaluate((token) => (location.hash = token), TOKEN);
+  await expect(page.getByRole("button", { name: /1–3 tundi/ })).toBeVisible();
+  await page.evaluate(() => (location.hash = "wrong"));
+  await expect(bad).toBeVisible();
+});
+
 test("staff: a wrong link and a failure are said plainly", async ({ page }) => {
-  await page.goto("/staff/perh/wrong");
+  await page.goto("/staff/perh#wrong");
   await expect(page.getByText("Link ei kehti")).toBeVisible();
-  await page.goto(`/staff/perh/${TOKEN}`);
+  await page.goto(`/staff/perh#${TOKEN}`);
   await expect(page.getByRole("button", { name: /Alla 1 tunni/ })).toBeVisible();
   await db({ down: true });
   await page.getByRole("button", { name: /Alla 1 tunni/ }).click();
@@ -599,7 +650,7 @@ test("staff: a wrong link and a failure are said plainly", async ({ page }) => {
 });
 
 test("staff: a new tap replaces the last one at once, without a limit", async ({ page, context }) => {
-  await page.goto(`/staff/perh/${TOKEN}`);
+  await page.goto(`/staff/perh#${TOKEN}`);
   await page.getByRole("button", { name: /Alla 1 tunni/ }).click();
   await expect(page.getByText(/Salvestatud kell/)).toBeVisible();
   await page.getByRole("button", { name: /Üle 5 tunni/ }).click();
@@ -612,7 +663,7 @@ test("staff: a new tap replaces the last one at once, without a limit", async ({
 
 test("staff: a late tap keeps its time, an old one is refused", async ({ page }) => {
   await page.clock.install();
-  await page.goto(`/staff/perh/${TOKEN}`);
+  await page.goto(`/staff/perh#${TOKEN}`);
   await expect(page.getByRole("button", { name: /1–3 tundi/ })).toBeVisible();
   for (const [minutes, sent] of [[29, 1], [31, 0]] as const) {
     await db({ down: true });
@@ -632,7 +683,7 @@ test("staff: a late tap keeps its time, an old one is refused", async ({ page })
 test("load: 100 taps of the staff, lost requests and lost answers, 100 reports", async ({ page }) => {
   test.setTimeout(120_000);
   await db({ failEvery: 5, loseEvery: 7 });
-  await page.goto(`/staff/perh/${TOKEN}`);
+  await page.goto(`/staff/perh#${TOKEN}`);
   const saved = page.getByText(/Salvestatud kell/);
   const retry = page.getByRole("button", { name: /Повторить/ });
   for (let i = 0; i < 100; i++) {
@@ -649,9 +700,14 @@ test("load: 100 taps of the staff, lost requests and lost answers, 100 reports",
 });
 
 test("staff: the printed label carries a code", async ({ page }) => {
-  await page.goto(`/staff/perh/${TOKEN}`);
+  await page.goto(`/staff/perh#${TOKEN}`);
   await page.getByRole("button", { name: "Prindi silt lauale" }).click();
-  await expect(page.locator("main svg").first()).toBeVisible();
+  // The very link of this page: the same picture that the library draws for it.
+  const code = qrcode(0, "M");
+  code.addData(new URL(`/staff/perh#${TOKEN}`, page.url()).href);
+  code.make();
+  const drawn = (svg: string) => svg.match(/ d="([^"]+)"/)![1].trim();
+  expect(drawn(await page.locator("main [aria-hidden]").innerHTML())).toBe(drawn(code.createSvgTag(6, 2)));
 });
 
 // --- offline, sizes, access ----------------------------------------------------------------------

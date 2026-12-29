@@ -12,8 +12,10 @@ import type { StaffLocation } from "@/types/database";
 
 /**
  * Reception desk page of one hospital, reached only through
- * /staff/<slug>/<token>. The token is the key: whoever has the link can report.
- * One tap is one report. A wrong tap is corrected by the right one, because the
+ * /staff/<slug>#<token>. The token is the key: whoever has the link can report.
+ * It stands after "#" because a browser never sends that part to a server: it is
+ * in no request to this site, no log and no Referer. It stays in the address bar,
+ * so a reload keeps working. One tap is one report. A wrong tap is corrected by the right one, because the
  * latest staff report wins.
  */
 
@@ -30,12 +32,44 @@ function qrSvg(text: string): string {
   return qr.createSvgTag(6, 2);
 }
 
-export default function StaffPage({
-  params,
-}: {
-  params: Promise<{ locationSlug: string; token: string }>;
-}) {
-  const { locationSlug, token } = use(params);
+const onHash = (listener: () => void) => {
+  window.addEventListener("hashchange", listener);
+  return () => window.removeEventListener("hashchange", listener);
+};
+
+export default function StaffPage({ params }: { params: Promise<{ locationSlug: string }> }) {
+  const { locationSlug } = use(params);
+  // The server never learns the token, so its page only says "opening".
+  const token = useSyncExternalStore(
+    onHash,
+    () => window.location.hash.slice(1),
+    () => null
+  );
+  if (token === null) return <Opening />;
+  // Another link opened in the same tab changes only the part after "#": start afresh.
+  return token ? <Desk key={token} locationSlug={locationSlug} token={token} /> : <BadLink />;
+}
+
+const NOTE = "grid min-h-svh place-content-center gap-4 p-6 text-center";
+
+function Opening() {
+  return (
+    <main className={NOTE}>
+      <p className="text-muted">Leht avaneb</p>
+    </main>
+  );
+}
+
+function BadLink() {
+  return (
+    <main className={NOTE}>
+      <h1 className="title">Link ei kehti</h1>
+      <p>Küsi uus link. · Ссылка не работает, попросите новую.</p>
+    </main>
+  );
+}
+
+function Desk({ locationSlug, token }: { locationSlug: string; token: string }) {
   const [location, setLocation] = useState<StaffLocation | null>(null);
   const [problem, setProblem] = useState<"token" | "network" | null>(null);
   const [last, setLast] = useState<Last | null>(null);
@@ -46,11 +80,6 @@ export default function StaffPage({
   const [expired, setExpired] = useState(false);
   const [saved, setSaved] = useState(false);
   const [showLabel, setShowLabel] = useState(false);
-  const selfUrl = useSyncExternalStore(
-    () => () => {},
-    () => window.location.href,
-    () => ""
-  );
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc("staff_location", {
@@ -107,28 +136,18 @@ export default function StaffPage({
     }
   }
 
-  if (problem || !location) {
+  if (problem === "token") return <BadLink />;
+  if (problem === "network")
     return (
-      <main className="grid min-h-svh place-content-center gap-4 p-6 text-center">
-        {problem === "token" ? (
-          <>
-            <h1 className="title">Link ei kehti</h1>
-            <p>Küsi uus link. · Ссылка не работает, попросите новую.</p>
-          </>
-        ) : problem === "network" ? (
-          <>
-            <h1 className="title">Ühendust ei ole</h1>
-            <p>Kontrolli internetti. · Проверьте интернет.</p>
-            <button type="button" className="btn" onClick={() => void load()}>
-              Proovi uuesti
-            </button>
-          </>
-        ) : (
-          <p className="text-muted">Leht avaneb</p>
-        )}
+      <main className={NOTE}>
+        <h1 className="title">Ühendust ei ole</h1>
+        <p>Kontrolli internetti. · Проверьте интернет.</p>
+        <button type="button" className="btn" onClick={() => void load()}>
+          Proovi uuesti
+        </button>
       </main>
     );
-  }
+  if (!location) return <Opening />;
 
   // Printed once and put on the desk: scanning it opens this very page.
   if (showLabel) {
@@ -139,7 +158,7 @@ export default function StaffPage({
           <div
             className="mx-auto my-6 w-56 [&>svg]:h-auto [&>svg]:w-full"
             aria-hidden
-            dangerouslySetInnerHTML={{ __html: qrSvg(selfUrl) }}
+            dangerouslySetInnerHTML={{ __html: qrSvg(`${window.location.origin}/staff/${locationSlug}#${token}`) }}
           />
           <p className="text-xl font-bold">Skanni ja märgi ooteaeg</p>
           <p>Ainult personalile · только для персонала</p>

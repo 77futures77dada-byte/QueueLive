@@ -242,8 +242,8 @@ test("new staff links: before and after 0011, the old ones stop at once", async 
     const old = token;
     assert.equal((await find(old))[0].id, perh);
     const { rows } = await owner.query(NEW_TOKENS);
-    assert.deepEqual(rows.map((r) => r.link.split("/")[2]).sort(), ["ida-tallinna", "laane-tallinna", "lastehaigla", "perh"]);
-    const keys = rows.map((r) => r.link.split("/")[3]);
+    assert.deepEqual(rows.map((r) => r.link.split("#")[0]).sort(), ["/staff/ida-tallinna", "/staff/laane-tallinna", "/staff/lastehaigla", "/staff/perh"]);
+    const keys = rows.map((r) => r.link.split("#")[1]);
     for (const key of keys) assert.match(key, /^[0-9a-f]{64}$/);
     assert.equal(new Set(keys).size, 4);
     token = (await owner.query("select token from staff_tokens where location_id = $1", [perh])).rows[0].token;

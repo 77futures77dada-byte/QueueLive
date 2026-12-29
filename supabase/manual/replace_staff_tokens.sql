@@ -5,6 +5,9 @@
 -- straight into a password manager. Never into git, a chat, a report or a screenshot.
 -- If they are lost, run this again.
 --
+-- The links are for the new site. The site of the branch master, until it is
+-- replaced, opens the same token with "/" in place of "#". See docs/DB.md.
+--
 -- 32 random bytes each, made by the database. One statement: all are replaced or none.
 
 update staff_tokens s
@@ -19,4 +22,4 @@ returning
     when l.name like 'Lääne-Tallinna%' then 'laane-tallinna'
     when l.name like 'Tallinna Lastehaigla%' then 'lastehaigla'
     else 'emo'
-  end || '/' || s.token as link;
+  end || '#' || s.token as link;

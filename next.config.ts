@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
   // The language lives in the address. The bare domain only picks one.
   async redirects() {
     return [
+      // The staff token stands after "#" now. A link of the old kind is not accepted, and
+      // its token does not stay in the address: the page answers "Link ei kehti".
+      { source: "/staff/:slug/:old+", destination: "/staff/:slug", permanent: false },
       { source: "/", has: acceptLanguage("et.*"), destination: "/et", permanent: false },
       { source: "/", has: acceptLanguage("ru.*"), destination: "/ru", permanent: false },
       { source: "/", has: acceptLanguage(".+"), destination: "/en", permanent: false },

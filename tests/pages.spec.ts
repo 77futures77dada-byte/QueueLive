@@ -173,7 +173,7 @@ for (const width of [320, 360, 390, 768, 1440]) {
         await page.goto(`/${lang}${path}`);
         expect(await layoutProblems(page), `/${lang}${path}`).toEqual([]);
       }
-    for (const path of ["/haiglale", `/staff/perh/${TOKEN}`]) {
+    for (const path of ["/haiglale", `/staff/perh#${TOKEN}`]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
       expect(await layoutProblems(page), path).toEqual([]);
@@ -185,7 +185,7 @@ for (const scheme of ["light", "dark"] as const) {
   test(`${scheme}: contrast and screen reader rules (axe)`, async ({ page }) => {
     test.setTimeout(90_000);
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-    for (const path of [...PAGES.map((p) => `/ru${p}`), "/et", "/en", "/haiglale", `/staff/perh/${TOKEN}`]) {
+    for (const path of [...PAGES.map((p) => `/ru${p}`), "/et", "/en", "/haiglale", `/staff/perh#${TOKEN}`]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
       const { violations } = await new AxeBuilder({ page }).analyze();
