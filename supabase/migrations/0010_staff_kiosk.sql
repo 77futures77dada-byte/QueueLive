@@ -60,14 +60,17 @@ $$;
 
 grant execute on function public.staff_location(text, text) to anon, authenticated;
 
--- 3. seed one token per current location ---------------------------------
+-- 3. one random token per hospital ----------------------------------------
+-- The first version of this file had the tokens written in it, and the
+-- repository is public. They must be replaced: supabase/manual/replace_staff_tokens.sql.
+-- 32 random bytes made by the database, so no token is ever in a file.
 insert into staff_tokens (location_id, token)
-select l.id, v.token
+select l.id, encode(gen_random_bytes(32), 'hex')
 from locations l
-join (values
-  ('Ida-Tallinna Keskhaigla — EMO',                      '6H1RKiLfltDt6h00i6Ng4xxcUQH0zGGR'),
-  ('Põhja-Eesti Regionaalhaigla (PERH) — EMO',           'eCO2LUNVNJxlFpNnGtbNTbsPRuL7fHD9'),
-  ('Lääne-Tallinna Keskhaigla — EMO',                    'Qstu0rMgvwtIam_h3czqUqjalnOi6d4K'),
-  ('Tallinna Lastehaigla — EMO (kuni 18-aastastele)',    'T2bZdlDcPvQj4VL0aoNzP1zwj7L9mBYl')
-) as v(name, token) on v.name = l.name
+where l.name in (
+  'Ida-Tallinna Keskhaigla — EMO',
+  'Põhja-Eesti Regionaalhaigla (PERH) — EMO',
+  'Lääne-Tallinna Keskhaigla — EMO',
+  'Tallinna Lastehaigla — EMO (kuni 18-aastastele)'
+)
 on conflict (location_id) do nothing;
