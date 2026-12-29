@@ -81,25 +81,31 @@ export function Logo({ size = 40 }: { size?: number }) {
   );
 }
 
+const WAIT_COLOR = { 1: "var(--wait-low)", 2: "var(--wait-mid)", 3: "var(--wait-high)" };
+
 /** Three bars. The words beside it carry the meaning, the colour only helps. */
-export function Gauge({ level }: { level: 1 | 2 | 3 }) {
+export function Gauge({ level, width = 44 }: { level: 1 | 2 | 3; width?: number }) {
   return (
-    <svg viewBox="0 0 34 26" width="34" height="26" aria-hidden focusable="false">
-      {[1, 2, 3].map((n) => (
-        <rect
-          key={n}
-          x={1 + (n - 1) * 11.5}
-          y={25 - n * 8}
-          width="9"
-          height={n * 8}
-          rx="2"
-          fill={n > level ? "none" : level === 1 ? "var(--wait-low)" : "var(--wait-mid)"}
-          stroke={n > level ? "var(--muted)" : "var(--ink)"}
-          strokeWidth="1.5"
-        />
-      ))}
-    </svg>
+    <svg
+      viewBox="0 0 44 32"
+      width={width}
+      height={(width * 32) / 44}
+      aria-hidden
+      focusable="false"
+      dangerouslySetInnerHTML={{ __html: gaugeBars(level) }}
+    />
   );
+}
+
+/** As a string, because map labels are plain HTML. */
+export function gaugeBars(level: 1 | 2 | 3): string {
+  return [1, 2, 3]
+    .map(
+      (n) =>
+        `<rect x="${1 + (n - 1) * 15}" y="${31 - n * 10}" width="12" height="${n * 10}" rx="2.5" stroke-width="2" ` +
+        `style="fill:${n > level ? "transparent" : WAIT_COLOR[level]};stroke:${n > level ? "var(--muted)" : "var(--ink)"}"/>`
+    )
+    .join("");
 }
 
 /** A still picture in the day and night version. Loads after the text and never moves it. */

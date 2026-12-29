@@ -40,7 +40,7 @@ export default async function HospitalPage({ params }: Props) {
                 <Icon name="pin" size={40} />
               </span>
               <div>
-                <h1 className="title text-[clamp(30px,8.4vw,44px)]!">{h.name}</h1>
+                <h1 className="title text-[min(14vw-20px,8.4vw,44px)]!">{h.name}</h1>
                 <p className="mt-1 text-muted">{h.translated[lang]}</p>
               </div>
             </div>

@@ -15,7 +15,8 @@ const PAGES = [
   "/emo",
   "/emo/adult",
   "/emo/child",
-  "/emo/teen",
+  "/emo/teen-injury",
+  "/emo/teen-illness",
   "/hospital/perh",
   "/hospital/ida-tallinna",
   "/hospital/laane-tallinna",
@@ -115,6 +116,13 @@ for (const lang of LANGS) {
 
       const text = await page.locator("main").innerText();
       expect(text, path).not.toMatch(/—|undefined|null|NaN/);
+      // Severe pain in the chest must meet 112 before any hospital.
+      if (path.startsWith("/emo/")) {
+        const danger = (await page.locator("main a.sos-text").boundingBox())!;
+        const place = (await page.locator("a.place").first().boundingBox())!;
+        expect(danger.y + danger.height, path).toBeLessThan(place.y);
+        expect(danger.y, path).toBeLessThan(400);
+      }
       if (path === "" || path === "/map" || /^\/(hospital|emo\/)/.test(path))
         expect(text, path).toContain(ORDER[lang]);
     }
@@ -161,7 +169,7 @@ async function layoutProblems(page: Page) {
   });
 }
 
-for (const width of [360, 390, 768, 1440]) {
+for (const width of [320, 360, 390, 768, 1440]) {
   test(`${width}px: nothing is cut, small or low`, async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width, height: 800 });

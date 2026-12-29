@@ -22,9 +22,12 @@ export default async function AdvicePage({ params }: PageProps<"/[lang]/1220">) 
       </Head>
       <Stop icon="call">
         <div className="grid gap-3">
-          <a href="tel:1220" className="btn min-h-24 text-[34px]">
+          <a href="tel:1220" className="btn min-h-24 text-[min(34px,14vw-20px)]">
             <Icon name="call" size={34} />
-            {call} 1220
+            <span>
+              {call} 1220
+              <span className="block text-lg">{t.callNote}</span>
+            </span>
           </a>
           <p>{t.what}</p>
           {t.night && <p className="font-semibold">{t.night}</p>}

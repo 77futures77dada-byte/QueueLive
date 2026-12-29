@@ -76,7 +76,8 @@ test("can wait: one tap to the family doctor, with the way back to emergency car
 for (const [who, first, count] of [
   ["Ребёнку", "Tallinna Lastehaigla", 1],
   ["Взрослому", "Põhja-Eesti Regionaalhaigla", 3],
-  ["Подростку", "Põhja-Eesti Regionaalhaigla", 5],
+  ["Подростку с травмой", "Põhja-Eesti Regionaalhaigla", 2],
+  ["Подростку: болезнь", "Tallinna Lastehaigla", 3],
 ] as const) {
   test(`injury or pain, ${who}: two taps to a route`, async ({ page }) => {
     await page.goto("/ru");
@@ -138,7 +139,7 @@ test("a report older than two hours is gone", async ({ page }) => {
 test("without the database the site still answers", async ({ page }) => {
   await db({ down: true });
   await page.goto("/ru");
-  await expect(page.getByText("3–6 часов")).toBeVisible();
+  await expect(page.getByText("Обычно 3–6 часов")).toBeVisible();
   await page.goto("/ru/hospital/perh");
   await expect(page.getByText(/Обычно 3–6 часов/)).toBeVisible();
   await expect(page.getByText("Реальное время")).toHaveCount(0);
@@ -147,11 +148,15 @@ test("without the database the site still answers", async ({ page }) => {
 // --- one-tap report --------------------------------------------------------------------
 
 test("report: one tap, thanks, sent after the undo time, then limited", async ({ page }) => {
+  await page.clock.install();
   await page.goto("/ru/hospital/perh");
   await page.getByRole("button", { name: "3–5 часов" }).click();
   await expect(page.getByText("Спасибо")).toBeVisible();
+  await expect(page.getByText("Отправим через 30 секунд")).toBeVisible();
+  await page.clock.fastForward(25_000);
   expect(await inserts()).toHaveLength(0);
-  await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible({ timeout: 12_000 });
+  await page.clock.fastForward(6_000);
+  await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible();
   const [sent] = await inserts();
   expect(sent).toMatchObject({ location_id: PERH, load_level: "high", wait_bucket: "3to5" });
   expect(sent.source).toBe("public");
@@ -169,11 +174,13 @@ test("report: one tap, thanks, sent after the undo time, then limited", async ({
 });
 
 test("report: undo sends nothing and allows another answer", async ({ page }) => {
+  await page.clock.install();
   await page.goto("/ru/hospital/perh");
   await page.getByRole("button", { name: "До 1 часа" }).click();
   await page.getByRole("button", { name: "Отменить" }).click();
   await expect(page.getByRole("button", { name: "До 1 часа" })).toBeVisible();
-  await page.waitForTimeout(9_000);
+  await page.clock.fastForward(40_000);
+  await page.waitForTimeout(500);
   expect(await inserts()).toHaveLength(0);
 });
 
@@ -188,33 +195,61 @@ test("report: closing the page sends it", async ({ page }) => {
 
 test("report: works before migration 0011", async ({ page }) => {
   await db({ migrated: false });
+  await page.clock.install();
   await page.goto("/ru/hospital/perh");
   await page.getByRole("button", { name: "Больше 5 часов" }).click();
-  await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible({ timeout: 12_000 });
+  await page.clock.fastForward(31_000);
+  await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible();
   const [sent] = await inserts();
   expect(sent.load_level).toBe("high");
   expect(sent).not.toHaveProperty("wait_bucket");
 });
 
 test("report: the server's limit and a lost connection are said plainly", async ({ page }) => {
+  await page.clock.install();
   await db({ rateLimited: true });
   await page.goto("/ru/hospital/perh");
   await page.getByRole("button", { name: "1–3 часа" }).click();
-  await expect(page.getByText(/Снова можно через 30 минут/)).toBeVisible({ timeout: 12_000 });
+  await page.clock.fastForward(31_000);
+  await expect(page.getByText(/Снова можно через 30 минут/)).toBeVisible();
 
   await db({ down: true });
   await page.goto("/ru/hospital/lastehaigla");
   await page.getByRole("button", { name: "1–3 часа" }).click();
+  await page.clock.fastForward(31_000);
   await expect(page.getByText(/Отметка не отправилась/)).toBeVisible({ timeout: 20_000 });
   await db();
   await page.getByRole("button", { name: "Ещё раз" }).click();
-  await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible({ timeout: 12_000 });
+  await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible();
+});
+
+test("report: a lost one goes by itself when the internet is back, an old one does not", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/ru/hospital/perh");
+  for (const [minutes, sent] of [[5, 1], [45, 0]] as const) {
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await db({ down: true });
+    await page.getByRole("button", { name: "1–3 часа" }).click();
+    await page.clock.fastForward(31_000);
+    await expect(page.getByText(/Отметка не отправилась/)).toBeVisible({ timeout: 20_000 });
+    await db();
+    await page.clock.fastForward(minutes * 60_000);
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    if (sent) await expect(page.getByText("Ваша отметка сохранена.")).toBeVisible();
+    else await expect(page.getByRole("button", { name: "1–3 часа" })).toBeVisible();
+    expect(await inserts()).toHaveLength(sent);
+  }
 });
 
 // --- distance and map ---------------------------------------------------------------------
 
 test("distance: only after a tap, nearest first", async ({ page, context }) => {
   await page.goto("/ru");
+  // The page asks once at start whether the permission is there already.
+  await page.waitForLoadState("networkidle");
   await expect(page.getByText(/км по прямой/)).toHaveCount(0);
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 59.431, longitude: 24.692 });
@@ -227,7 +262,7 @@ test("map on a phone: labels with times, a tap opens the route", async ({ page }
   await db({ rows: [row(5, { source: "staff" })] });
   await page.goto("/ru/map");
   await expect(page.locator(".flag")).toHaveCount(4);
-  await expect(page.locator(".flag", { hasText: "Regionaalhaigla" })).toContainText("Сейчас: 1–3 часа");
+  await expect(page.locator(".flag", { hasText: "Regionaalhaigla" })).toContainText("Сейчас 1–3 часа");
   await page.locator(".flag", { hasText: "Ida-Tallinna" }).click();
   const card = page.locator(".map-card");
   await expect(card.getByRole("link", { name: "Маршрут" })).toBeVisible();
@@ -301,7 +336,7 @@ test("offline: phones, addresses and pages never opened before", async ({ page, 
     .poll(
       () =>
         page.evaluate(async () => {
-          const cache = await caches.open("queue-live-1");
+          const cache = await caches.open("queue-live-3");
           return (await cache.match("/ru/about")) !== undefined;
         }),
       { timeout: 20_000 }

@@ -4,7 +4,7 @@ import type { Locale, Localized } from "./locales";
 // Every fact here is listed with its source in docs/FACTS.md and
 // docs/MEDICAL_REVIEW.md. Change them together.
 
-export const HOSPITAL_SLUGS = ["perh", "ida-tallinna", "laane-tallinna", "lastehaigla"] as const;
+export const HOSPITAL_SLUGS = ["lastehaigla", "perh", "ida-tallinna", "laane-tallinna"] as const;
 export type HospitalSlug = (typeof HOSPITAL_SLUGS)[number];
 
 export interface Hospital {
@@ -18,12 +18,14 @@ export interface Hospital {
   phone: string;
   phone2?: { label: Localized; number: string };
   address: string;
+  building: string;
   lat: number;
   lng: number;
   ages: Localized;
   takes: Localized[];
   notHere: Localized[];
-  wait: { short: Localized; long: Localized; url: string };
+  /** published: false when the hospital gives no figure of its own to quote. */
+  wait: { short: Localized; long: Localized; url: string; published?: false };
   entrance: Localized;
   bring: Localized[];
   after: Localized[];
@@ -71,9 +73,14 @@ export const HOSPITALS: Record<HospitalSlug, Hospital> = {
     },
     phone: "617 1400",
     address: "J. Sütiste tee 19",
+    building: "X",
     lat: 59.397715,
     lng: 24.701503,
-    ages: { et: "18+, trauma 16+", ru: "18+, травмы с 16", en: "18+, injuries 16+" },
+    ages: {
+      et: "Täiskasvanutele: alates 18 aastast, trauma alates 16",
+      ru: "Взрослым: с 18 лет, с травмой с 16",
+      en: "Adults: from 18 years, injuries from 16",
+    },
     takes: [
       { et: "Haigus ja mürgistus: alates 18 aastast", ru: "Болезни и отравления: с 18 лет", en: "Illness and poisoning: from 18 years" },
       { et: "Trauma ja kirurgia: alates 16 aastast", ru: "Травмы и хирургия: с 16 лет", en: "Injuries and surgery: from 16 years" },
@@ -129,15 +136,21 @@ export const HOSPITALS: Record<HospitalSlug, Hospital> = {
     },
     phone: "620 7040",
     address: "Ravi 18",
+    building: "C",
     lat: 59.42701,
     lng: 24.75573,
-    ages: { et: "16+, silmad igas vanuses", ru: "16+, глаза в любом возрасте", en: "16+, eyes at any age" },
+    ages: {
+      et: "Alates 16 aastast. Silma vigastus igas vanuses",
+      ru: "С 16 лет. Травма глаза: любой возраст",
+      en: "From 16 years. Eye injury at any age",
+    },
     takes: [
       { et: "Haigus ja trauma: alates 16 aastast. 15-aastasega küsi enne telefonil.", ru: "Болезни и травмы: с 16 лет. Если пациенту 15, уточните по телефону.", en: "Illness and injuries: from 16 years. For a 15-year-old, ask by phone first." },
       { et: "Silma vigastus: igas vanuses", ru: "Травмы глаз: любой возраст", en: "Eye injuries: any age" },
       { et: "Rasedus ja naistehaigused: igas vanuses, B-korpus", ru: "Беременность и женские болезни: любой возраст, корпус B", en: "Pregnancy and women's health: any age, building B" },
     ],
     notHere: [
+      { et: "Lastearst: Tallinna Lastehaigla", ru: "Детский врач: он в Tallinna Lastehaigla", en: "Children's doctor: Tallinna Lastehaigla" },
       { et: "Silmaarst öösel: siis aitab silmaosakonna õde. Arst E–R 8–19, L–P 9–19.", ru: "Глазной врач ночью: тогда помогает медсестра. Врач Пн–Пт 8–19, Сб–Вс 9–19.", en: "Eye doctor at night: a nurse helps then. Doctor Mon–Fri 8–19, Sat–Sun 9–19." },
     ],
     wait: {
@@ -191,13 +204,19 @@ export const HOSPITALS: Record<HospitalSlug, Hospital> = {
       number: "556 15724",
     },
     address: "Paldiski mnt 68",
+    building: "C",
     lat: 59.430449,
     lng: 24.691846,
-    ages: { et: "15+, haigused", ru: "15+, болезни", en: "15+, illness" },
+    ages: {
+      et: "Alates 15 aastast. Traumatoloogi siin ei ole",
+      ru: "С 15 лет. Травматолога здесь нет",
+      en: "From 15 years. No trauma doctor here",
+    },
     takes: [
       { et: "Alates 15 aastast", ru: "С 15 лет", en: "From 15 years" },
     ],
     notHere: [
+      { et: "Lastearst: Tallinna Lastehaigla", ru: "Детский врач: он в Tallinna Lastehaigla", en: "Children's doctor: Tallinna Lastehaigla" },
       { et: "Traumatoloog: Regionaalhaigla või Ida-Tallinna Keskhaigla", ru: "Травматолог: он в Regionaalhaigla и Ida-Tallinna Keskhaigla", en: "Trauma doctor: Regionaalhaigla or Ida-Tallinna Keskhaigla" },
       { et: "Silmaarst: Ida-Tallinna Keskhaigla", ru: "Глазной врач: он в Ida-Tallinna Keskhaigla", en: "Eye doctor: Ida-Tallinna Keskhaigla" },
       { et: "Kõrva-nina-kurguarst: Regionaalhaigla", ru: "Врач уха, горла, носа: он в Regionaalhaigla", en: "Ear, nose and throat doctor: Regionaalhaigla" },
@@ -253,9 +272,14 @@ export const HOSPITALS: Record<HospitalSlug, Hospital> = {
       number: "697 7194",
     },
     address: "Tervise 28",
+    building: "A",
     lat: 59.397194,
     lng: 24.703335,
-    ages: { et: "0–17, trauma 0–15", ru: "0–17, травмы 0–15", en: "0–17, injuries 0–15" },
+    ages: {
+      et: "Lastele: haigused kuni 18 aastani, trauma 0–15",
+      ru: "Детям: болезни до 18 лет, травмы 0–15 лет",
+      en: "Children: illness until 18 years, injuries 0–15",
+    },
     takes: [
       { et: "Haigused: sünnist kuni 18. eluaastani", ru: "Болезни: с рождения до 18 лет", en: "Illness: from birth until 18 years" },
       { et: "Trauma: 0–15 aastat", ru: "Травмы: 0–15 лет", en: "Injuries: 0–15 years" },
@@ -265,7 +289,12 @@ export const HOSPITALS: Record<HospitalSlug, Hospital> = {
       { et: "Trauma 16–17-aastasel: Regionaalhaigla või Ida-Tallinna Keskhaigla", ru: "Травма в 16–17 лет: Regionaalhaigla или Ida-Tallinna Keskhaigla", en: "Injury at 16–17: Regionaalhaigla or Ida-Tallinna Keskhaigla" },
     ],
     wait: {
-      short: { et: "küsi telefonil", ru: "спросите по телефону", en: "ask by phone" },
+      published: false,
+      short: {
+        et: "Haigla ei avalda ooteaega",
+        ru: "Больница не публикует время ожидания",
+        en: "The hospital does not publish waiting times",
+      },
       long: {
         et: "Haigla ei avalda ooteaega. Küsi telefonil 697 7146. Terviseameti järgi oodatakse EMOdes keskmiselt üle 4 tunni.",
         ru: "Больница не публикует время ожидания. Спросите по телефону 697 7146. По данным Terviseamet, в EMO ждут в среднем больше 4 часов.",
@@ -308,6 +337,12 @@ export const HOSPITALS: Record<HospitalSlug, Hospital> = {
 
 export const HOSPITAL_LIST: Hospital[] = HOSPITAL_SLUGS.map((slug) => HOSPITALS[slug]);
 
+const inBuilding: Record<Locale, (letter: string) => string> = {
+  et: (x) => `${x}-korpus`,
+  ru: (x) => `корпус ${x}`,
+  en: (x) => `building ${x}`,
+};
+
 export function toRow(h: Hospital, lang: Locale): HospitalRow {
   return {
     slug: h.slug,
@@ -316,10 +351,12 @@ export function toRow(h: Hospital, lang: Locale): HospitalRow {
     mapName: h.mapName,
     translated: h.translated[lang],
     ages: h.ages[lang],
+    address: `${h.address}, ${inBuilding[lang](h.building)}`,
     phone: h.phone,
     lat: h.lat,
     lng: h.lng,
     usual: h.wait.short[lang],
+    published: h.wait.published !== false,
   };
 }
 

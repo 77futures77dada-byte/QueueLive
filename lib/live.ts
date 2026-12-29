@@ -6,7 +6,8 @@ import { getDeviceId } from "./deviceId";
 import { BUCKET_LEVEL, FRESH_MINUTES, type Bucket, type StatusReport } from "./status";
 
 const POLL_MS = 60_000;
-export const UNDO_MS = 8_000;
+/** Also named in the text `willSend`. */
+export const UNDO_MS = 30_000;
 export const MARK_LIMIT_MINUTES = 30;
 const MARKS_KEY = "queuelive_marks";
 
@@ -131,8 +132,8 @@ export function usePosition(): PositionState {
 // --- one-tap report ---------------------------------------------------------
 
 export type MarkState =
-  | { phase: "undoable" | "sent"; bucket: Bucket }
-  | { phase: "error"; bucket: Bucket }
+  | { phase: "undoable" | "sending" | "sent"; bucket: Bucket }
+  | { phase: "error"; bucket: Bucket; at: number }
   | { phase: "limited" };
 
 const marks = createStore<Record<string, MarkState>>({});
@@ -173,8 +174,16 @@ const reportRow = (locationId: string, bucket: Bucket): NewReport => ({
   device_id: getDeviceId(),
 });
 
+/** Not sent: the person may report again, and `at` keeps the time of the tap. */
+function fail(locationId: string, bucket: Bucket) {
+  const at = readTimes()[locationId] ?? Date.now();
+  writeTime(locationId, null);
+  setMark(locationId, { phase: "error", bucket, at });
+}
+
 async function send(locationId: string, bucket: Bucket) {
   pending.delete(locationId);
+  setMark(locationId, { phase: "sending", bucket });
   try {
     const { supabase } = await import("./supabase");
     const row = reportRow(locationId, bucket);
@@ -190,9 +199,20 @@ async function send(locationId: string, bucket: Bucket) {
     setMark(locationId, { phase: "sent", bucket });
     void refresh();
   } catch {
-    writeTime(locationId, null);
-    setMark(locationId, { phase: "error", bucket });
+    fail(locationId, bucket);
   }
+}
+
+/** Once more, without a second undo time. An old answer is not sent as a new one. */
+export function retryMark(locationId: string): void {
+  const state = marks.get()[locationId];
+  if (state?.phase !== "error") return;
+  if (Date.now() - state.at > MARK_LIMIT_MINUTES * 60_000) {
+    setMark(locationId, null);
+    return;
+  }
+  writeTime(locationId, state.at);
+  void send(locationId, state.bucket);
 }
 
 /** The report leaves the phone only after the undo window, so undo needs no delete rights. */
@@ -230,6 +250,7 @@ function flush() {
   for (const [locationId, { bucket, timer }] of pending) {
     clearTimeout(timer);
     pending.delete(locationId);
+    setMark(locationId, { phase: "sending", bucket });
     const row = reportRow(locationId, bucket);
     fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/queue_reports`, {
       method: "POST",
@@ -238,10 +259,11 @@ function flush() {
       // Before migration 0011 the column is unknown and would sink the whole row.
       body: JSON.stringify(hasBucketColumn ? { ...row, wait_bucket: bucket } : row),
     })
-      .then((response) =>
-        setMark(locationId, response.ok ? { phase: "sent", bucket } : { phase: "error", bucket })
-      )
-      .catch(() => setMark(locationId, { phase: "error", bucket }));
+      .then((response) => {
+        if (!response.ok) throw new Error();
+        setMark(locationId, { phase: "sent", bucket });
+      })
+      .catch(() => fail(locationId, bucket));
   }
 }
 
@@ -250,6 +272,7 @@ function subscribeMarks(listener: () => void) {
   if (!flushReady) {
     flushReady = true;
     window.addEventListener("pagehide", flush);
+    window.addEventListener("online", () => Object.keys(marks.get()).forEach(retryMark));
     // On a phone, switching to a call or another app may be the last thing we hear.
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") flush();

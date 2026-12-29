@@ -165,12 +165,13 @@ export default function StaffPage({
   const fresh = last !== null && now - Date.parse(last.at) <= FRESH_MINUTES * 60_000;
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-4 p-4 sm:p-6">
+    <main className="mx-auto flex min-h-svh w-full max-w-6xl flex-col gap-4 p-4 sm:p-6">
       <header className="flex items-center gap-3">
-        <Logo />
+        <Logo size={56} />
         <div>
-          <h1 className="text-2xl">{location.name}</h1>
-          <p className="text-base text-muted">Kui kaua praegu oodatakse? · Сколько сейчас ждут?</p>
+          <p className="font-semibold">{location.name}</p>
+          <h1 className="text-[clamp(30px,5vw,48px)] leading-none">Kui kaua praegu oodatakse?</h1>
+          <p className="mt-1 text-base text-muted">Сколько сейчас ждут?</p>
         </div>
       </header>
 
@@ -184,14 +185,12 @@ export default function StaffPage({
               aria-pressed={current}
               disabled={saving !== null}
               onClick={() => void report(level)}
-              className={`flex min-h-32 flex-col items-center justify-center gap-2 rounded-3xl border-4 bg-surface p-4 transition-transform active:scale-[0.98] ${
-                current ? "border-accent bg-tint" : "border-hair"
+              className={`flex min-h-32 flex-col items-center justify-center gap-3 rounded-3xl border-4 p-4 transition-transform active:scale-[0.98] ${
+                current ? "border-accent bg-tint" : "border-hair bg-surface"
               }`}
             >
-              <span className="scale-150 py-2">
-                <Gauge level={bars} />
-              </span>
-              <span className="text-[clamp(34px,7vw,52px)] leading-none font-extrabold">{label}</span>
+              <Gauge level={bars} width={96} />
+              <span className="text-[clamp(34px,7vw,56px)] leading-none font-extrabold">{label}</span>
               <span className="text-xl text-muted">{saving === level ? "Salvestan" : sub}</span>
             </button>
           );

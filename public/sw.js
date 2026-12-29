@@ -1,5 +1,5 @@
 // Without internet: phone numbers, addresses and the last page still open.
-const CACHE = "queue-live-1";
+const CACHE = "queue-live-3";
 const PAGES = [
   "",
   "/112",
@@ -8,7 +8,8 @@ const PAGES = [
   "/emo",
   "/emo/adult",
   "/emo/child",
-  "/emo/teen",
+  "/emo/teen-injury",
+  "/emo/teen-illness",
   "/hospital/perh",
   "/hospital/ida-tallinna",
   "/hospital/laane-tallinna",
@@ -28,12 +29,12 @@ self.addEventListener("activate", (event) =>
   )
 );
 
-/** Keep a page together with the styles, fonts and scripts it names. */
+/** Keep a page together with the styles, fonts, scripts and pictures it names. */
 async function keep(path, response) {
   const cache = await caches.open(CACHE);
   const html = await response.clone().text();
   await cache.put(path, response);
-  const files = new Set(html.match(/\/_next\/static\/[^"'\\\s)]+/g));
+  const files = new Set(html.match(/\/(?:_next\/static|art)\/[^"'\\\s),]+/g));
   await Promise.allSettled(
     [...files].map(async (file) => {
       if (!(await cache.match(file))) await cache.add(file);

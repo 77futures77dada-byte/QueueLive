@@ -21,10 +21,10 @@ export const en: Dictionary = {
     hospitals: "Emergency care in Tallinn (EMO)",
   },
   choices: {
-    life: { title: "Life in danger", sub: "Call 112 right away" },
-    emo: { title: "Injury or severe pain", sub: "Or suddenly unwell: where to go" },
-    unsure: { title: "Not sure what to do", sub: "Advice by phone, 1220" },
-    wait: { title: "It can wait until morning", sub: "Family doctor and how to reach one" },
+    life: { title: "Life in danger", sub: "Hard to breathe, unconscious: call 112" },
+    emo: { title: "Injury or severe pain", sub: "Fever or suddenly unwell: where to go" },
+    unsure: { title: "Not sure what to do", sub: "Advice by phone 1220, in English 9–17" },
+    wait: { title: "It can wait until morning", sub: "Family doctor. And who must not wait" },
   },
   life: {
     title: "Call 112",
@@ -58,17 +58,19 @@ export const en: Dictionary = {
     title: "Who needs help?",
     adult: { title: "An adult", sub: "18 and older" },
     child: { title: "A child", sub: "0–15 years" },
-    teen: { title: "A teenager", sub: "16–17 years" },
+    teenInjury: { title: "A teenager with an injury", sub: "16–17 years" },
+    teenIllness: { title: "A teenager: illness or pain", sub: "16–17 years" },
     lifeFirst: "Could it be life-threatening? Check the signs",
   },
   answer: {
-    adultTitle: "These departments take adults",
-    childTitle: "Take the child to Tallinna Lastehaigla",
-    teenTitle: "16–17 years: choose by reason",
-    open: "All are open day and night.",
-    openOne: "Open day and night.",
-    trauma: "Injury",
-    illness: "Illness or pain",
+    danger:
+      "Hard to breathe, chest pain, losing consciousness? Severe pain in the head or belly, and medicine does not help? Call\u00a0112",
+    adultTitle: "Adults: where to go",
+    childTitle: "Children: Tallinna Lastehaigla",
+    teenInjuryTitle: "Teenager, injury: where to go",
+    teenIllnessTitle: "Teenager, illness: where to go",
+    open: "EMO means emergency department. All are open day and night.",
+    openOne: "EMO means emergency department. Open day and night.",
     all: "Injury, illness or pain",
     illnessNote:
       "For an injury choose Regionaalhaigla or Ida-Tallinna Keskhaigla: the trauma doctor is there.",
@@ -82,7 +84,7 @@ export const en: Dictionary = {
     ],
     emoTitle: "When to go to an emergency department",
     adultSigns: [
-      "Sudden severe pain, or medicine does not help",
+      "Sudden severe pain. In the chest: 112 right away. In the head or belly, and medicine does not help: also 112",
       "Fresh injury: strong swelling, changed shape, hard to move",
       "Wound, burn, broken bone or animal bite",
       "Bleeding does not stop",
@@ -93,7 +95,7 @@ export const en: Dictionary = {
       "Baby under 3 months with a fever above 38 °C",
       "Fever above 38.5 °C and medicine does not bring it down",
       "The child is very drowsy or weak",
-      "Unbearable belly pain, or belly pain with blood in the stool",
+      "Belly pain with blood in the stool",
       "Fresh injury: strong swelling, changed shape, hard to move",
       "Wound, burn or animal bite",
       "First ever seizure",
@@ -102,6 +104,7 @@ export const en: Dictionary = {
   },
   unsure: {
     title: "Call 1220",
+    callNote: "In English every day 9:00–17:00",
     what: "A doctor or nurse tells you what to do: go to an emergency department, wait for your family doctor or treat it at home.",
     hoursTitle: "Languages and hours",
     hours: [
@@ -133,8 +136,6 @@ export const en: Dictionary = {
       "there is great weakness",
     ],
     goEmo: "Choose an emergency department",
-    breath:
-      "Hard to breathe, squeezing in the chest, losing consciousness? Call 112 right away.",
   },
   hospital: {
     takes: "Who it takes",

@@ -10,8 +10,8 @@ import { liveText } from "@/lib/i18n/live";
 import { routeHref, telHref, type HospitalRow } from "@/lib/links";
 import { usePosition } from "@/lib/live";
 import type { Locale } from "@/lib/locales";
-import { currentWait } from "@/lib/status";
-import { Icon } from "./Signs";
+import { currentWait, gaugeLevel } from "@/lib/status";
+import { gaugeBars, Icon } from "./Signs";
 import Link from "next/link";
 
 const FLY_SECONDS = 0.35;
@@ -35,7 +35,7 @@ function Camera({ rows, target }: { rows: HospitalRow[]; target: HospitalRow | u
     } else {
       map.flyToBounds(
         rows.map((r) => [r.lat, r.lng] as [number, number]),
-        { paddingTopLeft: [40, 90], paddingBottomRight: [40, 90], animate, duration: FLY_SECONDS }
+        { paddingTopLeft: [72, 100], paddingBottomRight: [40, 90], animate, duration: FLY_SECONDS }
       );
     }
   }, [map, rows, target]);
@@ -61,14 +61,18 @@ function Flag({
 }) {
   const t = liveText[lang];
   const wait = currentWait(useStatus(row.dbId).status);
-  const label = wait ? `${t.nowLabel}: ${t.waits[wait]}` : row.usual;
+  const label = wait
+    ? `<svg viewBox="0 0 44 32" width="33" height="24" aria-hidden="true">${gaugeBars(gaugeLevel(wait))}</svg>${t.nowLabel} ${t.waits[wait]}`
+    : row.published
+      ? `${t.usually} ${row.usual}`
+      : t.unpublished;
   const icon = useMemo(
     () =>
       divIcon({
         className: `${OPENS[row.slug]}${active ? " flag-on" : ""}`,
         iconSize: [0, 0],
         // Our own strings only, nothing typed by people gets here.
-        html: `<span class="flag"><b>${row.mapName}</b>${label}</span>`,
+        html: `<span class="flag"><b>${row.mapName}</b><span>${label}</span></span>`,
       }),
     [active, label, row.mapName, row.slug]
   );
@@ -138,7 +142,7 @@ export default function MapView({
           <Link href={`/${lang}/hospital/${target.slug}`} className="place">
             <strong>{target.name}</strong>
             <span className="mt-1 block">
-              <WaitLine lang={lang} dbId={target.dbId} usual={target.usual} />
+              <WaitLine lang={lang} dbId={target.dbId} usual={target.usual} published={target.published} />
             </span>
             <span className="block text-base">{t.order}</span>
             <span className="link">{details}</span>

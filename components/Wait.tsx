@@ -15,32 +15,52 @@ export function useStatus(dbId: string): { status: HospitalStatus | null; now: n
 }
 
 /** One line for lists: a fresh wait if there is one, else the official usual wait. */
-export function WaitLine({ lang, dbId, usual }: { lang: Locale; dbId: string; usual: string }) {
+export function WaitLine({
+  lang,
+  dbId,
+  usual,
+  published,
+}: {
+  lang: Locale;
+  dbId: string;
+  usual: string;
+  published: boolean;
+}) {
   const t = liveText[lang];
   const { status, now } = useStatus(dbId);
   const wait = currentWait(status);
 
   if (!status || !wait) {
-    const one = status?.visitors;
+    const visitors = status?.visitors;
     return (
       <span className="block">
-        <span className="wait">
-          <Icon name="wait" size={24} />
-          {usual}
-        </span>
-        <span className="block text-base text-muted">
-          {t.waitLabel}
-          {one && ` · ${t.reports(one.count)}, ${ago(one.lastAt, now, lang)}`}
-        </span>
+        {published ? (
+          <span className="wait wait-big">
+            <Icon name="wait" size={28} />
+            <span>
+              {t.usually} <span className="whitespace-nowrap">{usual}</span>
+            </span>
+          </span>
+        ) : (
+          <span className="wait">
+            <Icon name="wait" size={24} />
+            {usual}
+          </span>
+        )}
+        {visitors && (
+          <span className="block text-base text-muted">
+            {t.reports(visitors.count)}, {ago(visitors.lastAt, now, lang)}
+          </span>
+        )}
       </span>
     );
   }
   return (
     <span className="block">
-      <span className="wait">
+      <span className="wait wait-big">
         <Gauge level={gaugeLevel(wait)} />
         <span key={wait} className="flip">
-          {t.nowLabel}: {t.waits[wait]}
+          {t.nowLabel} {t.waits[wait]}
         </span>
       </span>
       <span className="block text-base text-muted">
@@ -77,13 +97,13 @@ export function WaitPanel({
       <div aria-live="polite" className="grid gap-4 empty:hidden">
         {currentWait(status) && (
           <p className="badge justify-self-start">
-            <span className="size-2.5 rounded-full bg-(--wait-low)" aria-hidden />
+            <span className="size-2.5 rounded-full bg-accent" aria-hidden />
             {t.realtime}
           </p>
         )}
         {staff && (
           <div>
-            <p className="wait text-[26px] leading-tight">
+            <p className="wait wait-big">
               <Gauge level={gaugeLevel(staff.wait)} />
               <span key={staff.wait} className="flip">
                 {t.waits[staff.wait]}
@@ -95,7 +115,7 @@ export function WaitPanel({
         {visitors && (
           <div>
             {visitors.wait && (
-              <p className={staff ? "wait" : "wait text-[26px] leading-tight"}>
+              <p className={staff ? "wait" : "wait wait-big"}>
                 <Gauge level={gaugeLevel(visitors.wait)} />
                 <span key={visitors.wait} className="flip">
                   {t.visitorsWait(t.waits[visitors.wait])}

@@ -15,11 +15,13 @@
   --red: #c62828;
   /* Waiting only, always next to words. */
   --wait-low: #2f8f5b;
-  --wait-mid: #e2a614;
+  --wait-mid: #edb72b;
+  --wait-high: #a86a00;
   --shadow: 0 1px 2px rgb(20 32 31 / 0.06), 0 6px 20px rgb(20 32 31 / 0.06);
-  --map-filter: grayscale(1) sepia(0.3) hue-rotate(118deg) brightness(1.06) contrast(0.9);
+  --map-filter: grayscale(1) sepia(0.22) hue-rotate(60deg) contrast(0.72) brightness(1.12);
   --station: 72px;
   --rail: 6px;
+  --wide: 1400px;
   color-scheme: light;
 }
 
@@ -33,7 +35,8 @@
     --tint: #1c2e2b;
     --hair: #2c3b38;
     --wait-low: #55b583;
-    --wait-mid: #dcab3c;
+    --wait-mid: #e8bf55;
+    --wait-high: #b57a14;
     --shadow: none;
     --map-filter: invert(1) grayscale(1) sepia(0.6) hue-rotate(118deg) brightness(0.8) contrast(0.85);
     color-scheme: dark;
@@ -116,7 +119,7 @@
 
   .wrap {
     width: 100%;
-    max-width: 1400px;
+    max-width: var(--wide);
     margin-inline: auto;
     padding-inline: 16px;
   }
@@ -158,7 +161,7 @@
   }
 
   .stage {
-    padding-block: 20px 124px;
+    padding-block: 14px 124px;
   }
 
   /* Help / Map / 112: thumb height on a phone, in the header on a computer. */
@@ -167,7 +170,7 @@
     inset: auto 0 0;
     z-index: 1000;
     display: grid;
-    grid-template-columns: 1fr 1fr minmax(148px, 1.5fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(148px, 1.5fr);
     align-items: center;
     gap: 6px;
     padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
@@ -230,6 +233,18 @@
     font-size: 16px;
     font-weight: 600;
   }
+  /* Above the path line, which it covers. */
+  .sos-text {
+    position: relative;
+  }
+  .sos-text > span:last-child {
+    display: block;
+    padding: 10px 12px;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.22;
+    text-align: left;
+  }
   .sos-big {
     min-height: 104px;
     border-width: 4px;
@@ -265,8 +280,12 @@
     transform-origin: top;
     animation: draw 350ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
+  /* Starts under the ring of the question, which stands just above. */
   .path-start::before {
-    top: 14px;
+    top: -14px;
+  }
+  .path:has(> .choice:last-child)::before {
+    bottom: 48px;
   }
   .stop {
     position: relative;
@@ -288,7 +307,7 @@
     width: var(--station);
     background: var(--bg);
   }
-  .path > .tail::before {
+  .path > .stop.tail:last-child::before {
     top: 0;
   }
   .node {
@@ -392,6 +411,10 @@
     border-color: var(--primary);
     background: var(--primary);
   }
+  .red.choice[aria-current]::before {
+    border-color: var(--red);
+    background: var(--red);
+  }
   .choice[aria-current] small {
     color: inherit;
   }
@@ -403,10 +426,11 @@
     grid-template-columns: var(--station) minmax(0, 1fr);
     align-items: start;
     gap: 14px;
-    min-height: 96px;
+    min-height: var(--station);
   }
   .head > :last-child {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: center;
     min-height: var(--station);
   }
@@ -486,7 +510,7 @@
   }
   .pair {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     gap: 10px;
   }
 
@@ -512,6 +536,11 @@
     align-items: center;
     gap: 10px;
     font-weight: 700;
+    line-height: 1.2;
+  }
+  .wait-big {
+    font-size: 24px;
+    letter-spacing: -0.015em;
   }
   .badge {
     display: inline-flex;
@@ -589,6 +618,11 @@
   display: block;
   font-size: 18px;
 }
+.flag > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .flag-on .flag {
   border-color: var(--primary);
   background: var(--primary);
@@ -625,6 +659,30 @@
   box-shadow: 0 0 0 3px var(--accent);
 }
 
+@media (max-width: 359px) {
+  .wait-big {
+    font-size: 20px;
+  }
+  .top {
+    gap: 2px;
+  }
+  .brand {
+    gap: 6px;
+  }
+  .langs a {
+    min-width: 36px;
+  }
+  .bar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 134px;
+  }
+  .bar .sos > span:first-child {
+    width: 36px;
+  }
+  .bar .sos > span:last-child {
+    padding-inline: 2px;
+  }
+}
+
 @media (max-width: 379px) {
   .choice {
     grid-template-columns: var(--station) minmax(0, 1fr) 22px;
@@ -639,6 +697,30 @@
   }
   .brand {
     font-size: 20px;
+  }
+}
+
+/* Tablet: the same column with more body, so no screen is half empty. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  :root {
+    --station: 96px;
+  }
+  .choice {
+    min-height: 132px;
+  }
+  .choice strong {
+    font-size: 28px;
+  }
+  .choice small {
+    font-size: 20px;
+  }
+  .station img {
+    width: 76px;
+    height: 76px;
+  }
+  .title,
+  .question {
+    font-size: 56px;
   }
 }
 
@@ -682,7 +764,7 @@
   }
   .bar {
     position: fixed;
-    inset: 8px max(32px, calc((100vw - 1400px) / 2 + 32px)) auto auto;
+    inset: 8px max(32px, calc((100vw - var(--wide)) / 2 + 32px)) auto auto;
     z-index: 1002;
     display: flex;
     gap: 8px;
@@ -722,9 +804,6 @@
   .question {
     font-size: 68px;
   }
-  .side .question {
-    font-size: 44px;
-  }
   .title {
     font-size: 52px;
   }
@@ -760,18 +839,62 @@
     height: 100%;
   }
 
-  /* From the chosen button across to the answer's own line. */
-  .side .choice[aria-current]::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    right: calc(-56px - var(--station) / 2);
-    width: calc(56px + var(--station) / 2);
-    height: var(--rail);
-    margin-top: calc(var(--rail) / -2);
-    background: var(--accent);
-    transform-origin: left;
-    animation: across 250ms ease-out;
+}
+
+/* From the pressed button to the head of its answer: out, up along the gap, in.
+   Only where the browser can find both ends itself, and only until the page
+   scrolls, because then the two ends move apart. */
+@supports (anchor-name: --a) and (animation-timeline: scroll()) {
+  @media (min-width: 1024px) {
+    .side .choice[aria-current] {
+      anchor-name: --from;
+    }
+    .side + div .head .station {
+      anchor-name: --to;
+    }
+    .both {
+      position: relative;
+    }
+    .both:has(.side)::before,
+    .both:has(.side)::after {
+      content: "";
+      position: absolute;
+      top: calc(anchor(--to center) - var(--rail) / 2);
+      bottom: calc(anchor(--from center) - var(--rail) / 2);
+      border: 0 solid var(--accent);
+      animation: hide linear both;
+      animation-timeline: scroll(root);
+      animation-range: 24px 60px;
+    }
+    .both:has(.side)::before {
+      top: auto;
+      left: anchor(--from right);
+      width: 31px;
+      height: 32px;
+      border-width: 0 var(--rail) var(--rail) 0;
+      border-bottom-right-radius: 16px;
+    }
+    .both:has(.side)::after {
+      bottom: calc(anchor(--from center) + 10px);
+      left: calc(anchor(--from right) + 25px);
+      right: anchor(--to left);
+      border-width: var(--rail) 0 0 var(--rail);
+      border-top-left-radius: 16px;
+    }
+    .both:has(.side .red[aria-current])::before,
+    .both:has(.side .red[aria-current])::after {
+      border-color: var(--red);
+    }
+  }
+}
+
+@media (min-width: 1700px) {
+  :root {
+    --wide: 1560px;
+  }
+  .side .choice,
+  .path-start .choice {
+    min-height: 124px;
   }
 }
 
@@ -780,9 +903,9 @@
     transform: scaleY(0);
   }
 }
-@keyframes across {
-  from {
-    transform: scaleX(0);
+@keyframes hide {
+  to {
+    opacity: 0;
   }
 }
 @keyframes flip {
@@ -801,25 +924,74 @@
     opacity: 0;
   }
 }
+@keyframes card {
+  from {
+    background: var(--surface);
+  }
+}
 @keyframes arrive {
   from {
     opacity: 0;
   }
 }
 
-/* Page change: the pressed button grows into the answer, the rest fades. The
-   snapshot layer never catches a tap. */
+/* Page change: the old words leave first, the pressed card grows into the
+   answer, then the new words arrive, so two texts never lie on each other.
+   The snapshot layer never catches a tap. */
+.top {
+  view-transition-name: site-top;
+}
+.bar {
+  view-transition-name: site-bar;
+}
 ::view-transition {
   pointer-events: none;
 }
 ::view-transition-group(*) {
-  animation-duration: 300ms;
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-::view-transition-old(.leave) {
-  animation: leave 150ms ease-out both;
+::view-transition-group(site-top),
+::view-transition-group(site-bar) {
+  z-index: 10;
 }
-::view-transition-new(.arrive) {
-  animation: arrive 200ms ease-in both;
+::view-transition-old(site-top),
+::view-transition-old(site-bar),
+::view-transition-new(.stay) {
+  display: none;
+}
+::view-transition-new(site-top),
+::view-transition-new(site-bar),
+::view-transition-old(.stay) {
+  animation: none;
+}
+::view-transition-old(.leave),
+::view-transition-old(.morph) {
+  animation: leave 90ms ease-out both;
+}
+::view-transition-new(.arrive),
+::view-transition-new(.morph) {
+  animation: arrive 160ms ease-in 120ms both;
+}
+::view-transition-image-pair(.morph) {
+  border-radius: 22px;
+  animation: card 280ms ease-in both;
+}
+
+/* A phone shows no choices beside the answer, so nothing stays and the
+   buttons that were not pressed have no new card to turn into. */
+@media (max-width: 1023px) {
+  ::view-transition-old(.stay) {
+    animation: leave 90ms ease-out both;
+  }
+  ::view-transition-image-pair(.morph) {
+    animation: none;
+  }
+  /* Nothing holds the screen meanwhile, so the new words follow at once. */
+  ::view-transition-new(.arrive),
+  ::view-transition-new(.morph) {
+    animation-delay: 60ms;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -829,7 +1001,15 @@
     animation: none !important;
     transition: none !important;
   }
+  /* Tied to the reader's own scrolling, so it is not a movement. */
+  .both:has(.side)::before,
+  .both:has(.side)::after {
+    animation: hide linear both !important;
+    animation-timeline: scroll(root) !important;
+    animation-range: 24px 60px !important;
+  }
   ::view-transition-group(*),
+  ::view-transition-image-pair(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation-duration: 0s !important;

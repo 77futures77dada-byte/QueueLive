@@ -9,10 +9,13 @@ export interface HospitalRow {
   mapName: string;
   translated: string;
   ages: string;
+  address: string;
   phone: string;
   lat: number;
   lng: number;
   usual: string;
+  /** False when the hospital gives no figure and `usual` is a sentence that says so. */
+  published: boolean;
 }
 
 export function telHref(phone: string): string {

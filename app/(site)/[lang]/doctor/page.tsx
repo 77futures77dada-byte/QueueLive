@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Answer, { Head, List, Sources, Stop } from "@/components/Answer";
+import Answer, { Danger, Head, List, Sources, Stop } from "@/components/Answer";
 import { Icon, Picture } from "@/components/Signs";
 import { SOURCES } from "@/lib/hospitals";
 import { dictionaries, isLocale } from "@/lib/i18n";
@@ -21,6 +21,15 @@ export default async function DoctorPage({ params }: PageProps<"/[lang]/doctor">
       <Head name="choice-wait" title={t.title}>
         <Picture name="family_doctor" width={62} />
       </Head>
+      <Stop icon="list" title={t.dontWait}>
+        <div className="panel grid gap-4">
+          <List items={t.dontWaitItems} />
+          <Link href={`/${lang}/emo`} className="btn">
+            {t.goEmo}
+          </Link>
+          <Danger lang={lang} />
+        </div>
+      </Stop>
       <Stop icon="adult">
         <div className="grid gap-3">
           <a href={SOURCES.gpList} target="_blank" rel="noopener noreferrer" className="btn">
@@ -36,15 +45,6 @@ export default async function DoctorPage({ params }: PageProps<"/[lang]/doctor">
             {call} 1220
           </a>
           <p>{t.lead}</p>
-        </div>
-      </Stop>
-      <Stop icon="list" title={t.dontWait}>
-        <div className="panel grid gap-4">
-          <List items={t.dontWaitItems} />
-          <Link href={`/${lang}/emo`} className="btn">
-            {t.goEmo}
-          </Link>
-          <p className="font-bold">{t.breath}</p>
         </div>
       </Stop>
       <Stop icon="pin">

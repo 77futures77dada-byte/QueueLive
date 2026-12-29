@@ -19,10 +19,10 @@ export const et = {
     hospitals: "Erakorraline abi Tallinnas (EMO)",
   },
   choices: {
-    life: { title: "Elu on ohus", sub: "Helista kohe 112" },
-    emo: { title: "Trauma või tugev valu", sub: "Või hakkas järsku halb: kuhu sõita" },
-    unsure: { title: "Ma ei tea, mida teha", sub: "Nõu telefonil 1220" },
-    wait: { title: "Võib hommikuni oodata", sub: "Perearst ja kuidas ühendust saada" },
+    life: { title: "Elu on ohus", sub: "Raske hingata, teadvuseta: helista 112" },
+    emo: { title: "Trauma või tugev valu", sub: "Palavik või hakkas järsku halb: kuhu sõita" },
+    unsure: { title: "Ma ei tea, mida teha", sub: "Nõu telefonil 1220, ööpäev läbi" },
+    wait: { title: "Võib hommikuni oodata", sub: "Perearst. Ja kes oodata ei tohi" },
   },
   life: {
     title: "Helista 112",
@@ -52,17 +52,19 @@ export const et = {
     title: "Kes vajab abi?",
     adult: { title: "Täiskasvanu", sub: "18 ja vanem" },
     child: { title: "Laps", sub: "0–15 aastat" },
-    teen: { title: "Nooruk", sub: "16–17 aastat" },
+    teenInjury: { title: "Nooruk, trauma", sub: "16–17 aastat" },
+    teenIllness: { title: "Nooruk, haigus või valu", sub: "16–17 aastat" },
     lifeFirst: "Kas elu võib olla ohus? Vaata märke",
   },
   answer: {
-    adultTitle: "Täiskasvanut võtavad vastu need EMOd",
-    childTitle: "Lapsega sõida Tallinna Lastehaiglasse",
-    teenTitle: "16–17 aastat: vali põhjuse järgi",
-    open: "Kõik on avatud ööpäev läbi.",
-    openOne: "Avatud ööpäev läbi.",
-    trauma: "Trauma",
-    illness: "Haigus või valu",
+    danger:
+      "Raske hingata, valu rinnus, teadvus kaob? Tugev valu peas või kõhus ja ravim ei aita? Helista\u00a0112",
+    adultTitle: "Täiskasvanu: kuhu sõita",
+    childTitle: "Lapsele: Tallinna Lastehaigla",
+    teenInjuryTitle: "Nooruk, trauma: kuhu sõita",
+    teenIllnessTitle: "Nooruk, haigus: kuhu sõita",
+    open: "EMO on erakorralise meditsiini osakond. Kõik on avatud ööpäev läbi.",
+    openOne: "EMO on erakorralise meditsiini osakond. Avatud ööpäev läbi.",
     all: "Trauma, haigus või valu",
     illnessNote:
       "Trauma korral vali Regionaalhaigla või Ida-Tallinna Keskhaigla: traumatoloog on seal.",
@@ -76,7 +78,7 @@ export const et = {
     ],
     emoTitle: "Millal EMOsse sõita",
     adultSigns: [
-      "Järsku tugev valu või ravim ei aita",
+      "Järsku tugev valu. Rinnus: kohe 112. Peas või kõhus ja ravim ei aita: ka 112",
       "Värske vigastus: tugev turse, kuju on muutunud, raske liigutada",
       "Haav, põletus, luumurd või looma hammustus",
       "Verejooks ei lõpe",
@@ -87,7 +89,7 @@ export const et = {
       "Alla 3 kuu vanusel lapsel on palavik üle 38 °C",
       "Palavik üle 38,5 °C ja ravim seda ei alanda",
       "Laps on väga loid või nõrk",
-      "Talumatu kõhuvalu või kõhuvalu koos verise väljaheitega",
+      "Kõhuvalu koos verise väljaheitega",
       "Värske vigastus: tugev turse, kuju on muutunud, raske liigutada",
       "Haav, põletus või looma hammustus",
       "Esimene krambihoog",
@@ -96,6 +98,7 @@ export const et = {
   },
   unsure: {
     title: "Helista 1220",
+    callNote: "Eesti keeles, ööpäev läbi",
     what: "Arst või õde ütleb, mida teha: sõita EMOsse, oodata perearsti või ravida kodus.",
     hoursTitle: "Mis keeles ja millal",
     hours: [
@@ -126,7 +129,6 @@ export const et = {
       "on suur nõrkus",
     ],
     goEmo: "Vali EMO",
-    breath: "Raske hingata, rinnus pigistab või teadvus kaob? Helista kohe 112.",
   },
   hospital: {
     takes: "Keda võtab vastu",

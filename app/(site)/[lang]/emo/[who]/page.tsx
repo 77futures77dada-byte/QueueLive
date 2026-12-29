@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Answer, { Head, List, Sources, Stop } from "@/components/Answer";
+import Answer, { Danger, Head, List, Sources, Stop } from "@/components/Answer";
 import HospitalRows from "@/components/HospitalRows";
 import { Picture } from "@/components/Signs";
 import { HOSPITALS, SOURCES, toRow, type HospitalSlug } from "@/lib/hospitals";
@@ -8,8 +8,22 @@ import { dictionaries, isLocale } from "@/lib/i18n";
 
 type Props = PageProps<"/[lang]/emo/[who]">;
 
-const TITLES = { adult: "adultTitle", child: "childTitle", teen: "teenTitle" } as const;
+const TITLES = {
+  adult: "adultTitle",
+  child: "childTitle",
+  "teen-injury": "teenInjuryTitle",
+  "teen-illness": "teenIllnessTitle",
+} as const;
 type Who = keyof typeof TITLES;
+
+/** At 16-17 injuries go to the adult departments, illness mostly does not. */
+const PLACES: Record<Who, HospitalSlug[]> = {
+  adult: ["perh", "ida-tallinna", "laane-tallinna"],
+  child: ["lastehaigla"],
+  "teen-injury": ["perh", "ida-tallinna"],
+  "teen-illness": ["lastehaigla", "ida-tallinna", "laane-tallinna"],
+};
+
 const isWho = (value: string): value is Who => Object.hasOwn(TITLES, value);
 
 export function generateStaticParams() {
@@ -25,62 +39,24 @@ export default async function EmoPage({ params }: Props) {
   const { lang, who } = await params;
   if (!isLocale(lang) || !isWho(who)) notFound();
   const { answer: t, hospital } = dictionaries[lang];
-  const rows = (...slugs: HospitalSlug[]) => slugs.map((s) => toRow(HOSPITALS[s], lang));
   const child = who === "child";
 
   return (
     <Answer lang={lang} current="emo" back={`/${lang}/emo`}>
       <Head name={`who-${who}`} title={t[TITLES[who]]}>
-        {who === "teen" ? "16–17" : <Picture name={child ? "child" : "adult_injury"} width={62} />}
+        {who.startsWith("teen") ? "16–17" : <Picture name={child ? "child" : "adult_injury"} width={62} />}
       </Head>
-      {who === "adult" && (
-        <>
-          <Stop>
-            <p>
-              {t.open} {t.illnessNote}
-            </p>
-          </Stop>
-          <HospitalRows
-            lang={lang}
-            rows={rows("perh", "ida-tallinna", "laane-tallinna")}
-            actions
-            locate
-          />
-        </>
-      )}
-      {child && (
-        <>
-          <HospitalRows lang={lang} rows={rows("lastehaigla")} actions />
-          <Stop>
-            <p>
-              {t.all}. {t.openOne}
-            </p>
-          </Stop>
-        </>
-      )}
-      {who === "teen" && (
-        <>
-          <h2 className="stop">
-            <span />
-            {t.trauma}
-          </h2>
-          <HospitalRows lang={lang} rows={rows("perh", "ida-tallinna")} actions />
-          <h2 className="stop mt-4">
-            <span />
-            {t.illness}
-          </h2>
-          <HospitalRows
-            lang={lang}
-            rows={rows("lastehaigla", "ida-tallinna", "laane-tallinna")}
-            actions
-            locate
-            morph={false}
-          />
-          <Stop>
-            <p>{t.open}</p>
-          </Stop>
-        </>
-      )}
+      <Danger lang={lang} />
+      <HospitalRows
+        lang={lang}
+        rows={PLACES[who].map((slug) => toRow(HOSPITALS[slug], lang))}
+        actions
+        locate={!child}
+      />
+      <Stop>
+        <p>{child ? `${t.all}. ${t.openOne}` : t.open}</p>
+        {who === "adult" && <p className="mt-2">{t.illnessNote}</p>}
+      </Stop>
       <Stop icon="wait">
         <p className="pt-2.5 font-semibold">{hospital.order}</p>
       </Stop>

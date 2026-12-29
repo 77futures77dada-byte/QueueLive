@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { ViewTransition } from "react";
-import { Choices } from "@/components/Answer";
+import { Choices, Question } from "@/components/Answer";
 import HospitalRows from "@/components/HospitalRows";
 import { HOSPITAL_LIST, toRow } from "@/lib/hospitals";
 import { dictionaries, isLocale } from "@/lib/i18n";
@@ -13,12 +13,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   return (
     <ViewTransition enter="arrive" exit="leave" default="none">
       <div>
-        <h1 className="question">{t.home.question}</h1>
-        <div className="path path-start mt-4">
-          <p className="stop items-center">
-            <span className="node node-start" />
-            {t.home.choose}
-          </p>
+        <Question lang={lang} />
+        <div className="path path-start">
           <Choices lang={lang} />
           <div className="stop mt-6 mb-1">
             <span />

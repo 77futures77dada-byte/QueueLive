@@ -1,6 +1,6 @@
 "use client";
 
-import { mark, undoMark, useMark } from "@/lib/live";
+import { mark, retryMark, undoMark, useMark } from "@/lib/live";
 import { liveText } from "@/lib/i18n/live";
 import type { Locale } from "@/lib/locales";
 import { BUCKETS } from "@/lib/status";
@@ -10,7 +10,8 @@ import { Icon } from "./Signs";
 export default function MarkWait({ lang, dbId }: { lang: Locale; dbId: string }) {
   const t = liveText[lang];
   const state = useMark(dbId);
-  const thanked = state?.phase === "undoable" || state?.phase === "sent";
+  const thanked =
+    state?.phase === "undoable" || state?.phase === "sending" || state?.phase === "sent";
 
   return (
     <div className="panel" aria-live="polite">
@@ -23,7 +24,8 @@ export default function MarkWait({ lang, dbId }: { lang: Locale; dbId: string })
             <span>
               <strong className="block text-[26px] leading-tight">{t.thanks}</strong>
               <span className="text-muted">
-                {state.phase === "sent" ? t.sent : t.buckets[state.bucket]}
+                {t.buckets[state.bucket]}.{" "}
+                {state.phase === "undoable" ? t.willSend : state.phase === "sending" ? t.sending : t.sent}
               </span>
             </span>
           </p>
@@ -43,7 +45,7 @@ export default function MarkWait({ lang, dbId }: { lang: Locale; dbId: string })
           {state?.phase === "error" && (
             <div className="grid gap-3">
               <p className="font-semibold">{t.error}</p>
-              <button type="button" className="btn" onClick={() => mark(dbId, state.bucket)}>
+              <button type="button" className="btn" onClick={() => retryMark(dbId)}>
                 {t.retry}
               </button>
             </div>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ViewTransition } from "react";
+import { Fragment, ViewTransition } from "react";
 import { dictionaries, type Locale } from "@/lib/i18n";
 import { Icon, Picture, type IconName } from "./Signs";
 
@@ -16,15 +16,27 @@ export type ChoiceId = (typeof CHOICES)[number]["id"];
 export function Choices({ lang, current }: { lang: Locale; current?: ChoiceId }) {
   const t = dictionaries[lang];
   return CHOICES.map(({ id, path, picture }) => {
+    // Beside an answer the pressed button's names belong to the answer itself.
+    const pressed = id === current;
+    const share = current ? "stay" : "morph";
+    const station = (
+      <span className="station">
+        <Picture name={picture} width={62} />
+      </span>
+    );
     const link = (
       <Link
         href={`/${lang}/${path}`}
         className={id === "life" ? "choice red" : "choice"}
-        aria-current={id === current ? "true" : undefined}
+        aria-current={pressed ? "true" : undefined}
       >
-        <span className="station">
-          <Picture name={picture} width={62} />
-        </span>
+        {pressed ? (
+          station
+        ) : (
+          <ViewTransition name={`picture-${id}`} share={share} default="none">
+            {station}
+          </ViewTransition>
+        )}
         <span>
           <strong>{t.choices[id].title}</strong>
           <small>{t.choices[id].sub}</small>
@@ -32,15 +44,38 @@ export function Choices({ lang, current }: { lang: Locale; current?: ChoiceId })
         <Icon name="arrow" size={28} />
       </Link>
     );
-    // Beside an answer the name belongs to the answer itself.
-    return current ? (
-      <div key={id}>{link}</div>
+    return pressed ? (
+      <Fragment key={id}>{link}</Fragment>
     ) : (
-      <ViewTransition key={id} name={`choice-${id}`} share="morph" default="none">
+      <ViewTransition key={id} name={`choice-${id}`} share={share} default="none">
         {link}
       </ViewTransition>
     );
   });
+}
+
+/** The question and its choices: the whole of the home screen, the left side of an answer. */
+export function Question({ lang, current }: { lang: Locale; current?: ChoiceId }) {
+  const t = dictionaries[lang];
+  return (
+    <>
+      <ViewTransition name="question" share="stay" default="none">
+        {current ? (
+          <p className="question">
+            <Link href={`/${lang}`}>{t.home.question}</Link>
+          </p>
+        ) : (
+          <h1 className="question">{t.home.question}</h1>
+        )}
+      </ViewTransition>
+      <ViewTransition name="choose" share="stay" default="none">
+        <p className="stop mt-4 mb-3 items-center">
+          <span className="node node-start" />
+          {t.home.choose}
+        </p>
+      </ViewTransition>
+    </>
+  );
 }
 
 /** Left: the question and the choices (computer only). Right: the answer on its line. */
@@ -60,10 +95,8 @@ export default function Answer({
     <ViewTransition enter="arrive" exit="leave" default="none">
       <div className="both">
         <nav className="side" aria-label={t.home.question}>
-          <p className="question mb-6">
-            <Link href={`/${lang}`}>{t.home.question}</Link>
-          </p>
-          <div className="grid gap-3">
+          <Question lang={lang} current={current} />
+          <div className="path path-start">
             <Choices lang={lang} current={current} />
           </div>
         </nav>
@@ -103,7 +136,13 @@ export function Head({
   return (
     <ViewTransition name={name} share="morph" default="none">
       <div className={red ? "head red" : "head"}>
-        <span className="station">{children}</span>
+        <ViewTransition
+          name={name.replace("choice-", "picture-")}
+          share="morph"
+          default="none"
+        >
+          <span className="station">{children}</span>
+        </ViewTransition>
         <h1 className="title">{title}</h1>
       </div>
     </ViewTransition>
@@ -162,6 +201,18 @@ export function Sources({ lang, urls }: { lang: Locale; urls: string[] }) {
       ))}
       , {t.checked}
     </p>
+  );
+}
+
+/** Stands above every list of hospitals: the signs that need 112 instead. One tap calls. */
+export function Danger({ lang }: { lang: Locale }) {
+  return (
+    <a href="tel:112" className="sos sos-text">
+      <span>
+        <Icon name="call" />
+      </span>
+      <span>{dictionaries[lang].answer.danger}</span>
+    </a>
   );
 }
 

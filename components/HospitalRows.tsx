@@ -16,21 +16,28 @@ export default function HospitalRows({
   rows,
   actions = false,
   locate = false,
-  morph = true,
 }: {
   lang: Locale;
   rows: HospitalRow[];
-  /** Route and call buttons right in the list. */
+  /** Route and call buttons right under the name, the rest below them. */
   actions?: boolean;
   /** Show the "show distance" button. */
   locate?: boolean;
-  /** Off for a second list on the same page: a transition name must be unique. */
-  morph?: boolean;
 }) {
   const t = liveText[lang];
   const { coords, status } = usePosition();
   const stops = rows.map((row) => ({ row, meters: coords && distanceMeters(coords, row) }));
   if (coords) stops.sort((a, b) => (a.meters ?? 0) - (b.meters ?? 0));
+
+  const details = (row: HospitalRow) => (
+    <>
+      <span className="mt-1 block">{row.address}</span>
+      <span className="block text-base text-muted">{row.translated}</span>
+      <span className="mt-2 block">
+        <WaitLine lang={lang} dbId={row.dbId} usual={row.usual} published={row.published} />
+      </span>
+    </>
+  );
 
   return (
     <>
@@ -40,21 +47,17 @@ export default function HospitalRows({
             <span className="node">
               <Icon name="pin" size={24} />
             </span>
-            <ViewTransition name={morph ? `place-${row.slug}` : "auto"} share="morph" default="none">
+            <ViewTransition name={`place-${row.slug}`} share="morph" default="none">
               <div className="panel grid gap-3">
                 <Link href={`/${lang}/hospital/${row.slug}`} className="place">
                   <strong>{row.name}</strong>
-                  <span className="mt-1 block text-base text-muted">
-                    {row.translated} · {row.ages}
-                  </span>
+                  <span className="mt-1 block font-bold">{row.ages}</span>
                   {meters !== null && (
                     <span className="block text-base font-semibold">
                       {t.straight(formatKm(meters, lang))}
                     </span>
                   )}
-                  <span className="mt-2 block">
-                    <WaitLine lang={lang} dbId={row.dbId} usual={row.usual} />
-                  </span>
+                  {!actions && details(row)}
                 </Link>
                 {actions && (
                   <div className="pair">
@@ -78,6 +81,7 @@ export default function HospitalRows({
                     </a>
                   </div>
                 )}
+                {actions && <div>{details(row)}</div>}
               </div>
             </ViewTransition>
           </li>
